@@ -111,7 +111,7 @@ function doPost(e) {
     }
 
     if (action === 'save') {
-      if (!body.data || typeof body.data !== 'object' || !body.data.modes) {
+      if (!body.data || typeof body.data !== 'object' || (!body.data.modes && !body.data.paEncrypted)) {
         return jsonResponse({ ok: false, error: 'Invalid Portable Assistant data object.' });
       }
 
