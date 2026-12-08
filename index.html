@@ -754,6 +754,8 @@
       text-decoration: none;
       font-size: 12px;
       font-weight: 600;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     .msg-link-chip:hover {
@@ -4276,6 +4278,7 @@
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
             a.textContent = 'Open ' + item.title;
+            if (item.tooltip) a.title = item.tooltip;
             actions.appendChild(a);
           });
           bubble.appendChild(actions);
@@ -4338,121 +4341,6 @@
         const targets = routine.linkIds.map(function (id) { return linkMap[id]; }).filter(Boolean);
         launchLinksGroup(targets, routine.name);
       }
-
-      function executeCommand(rawInput) {
-        const trimmed = String(rawInput || '').trim();
-        if (!trimmed) return;
-
-        cmdHistory.unshift(trimmed);
-        if (cmdHistory.length > 60) cmdHistory.pop();
-        cmdHistoryIdx = -1;
-        closeSlashMenu();
-
-        addConsoleMessage('user', trimmed);
-
-        // Normalize optional leading slash (except pure math starting with =)
-        const raw = trimmed.startsWith('/') ? trimmed.slice(1).trim() : trimmed;
-        const lower = raw.toLowerCase();
-
-        // 0. View switching commands
-        if (lower === 'workspace' || lower === 'tools' || lower === 'board') {
-          setView('workspace');
-          addConsoleMessage('assistant', 'Switched to Workspace view.');
-          return;
-        }
-        if (lower === 'chat') {
-          setView('chat');
-          return;
-        }
-        if (lower === 'notes' || lower === 'notepads') {
-          setView('notes');
-          addConsoleMessage('assistant', 'Opened Multi-Notepad Notes Studio (' + activeModeData().notes.length + ' notes).');
-          return;
-        }
-
-        // 1. Custom Routines check (exact match on routine.command)
-        const matchedRoutine = activeModeData().routines.find(function (r) {
-          return r.command.toLowerCase() === lower;
-        });
-        if (matchedRoutine) {
-          runCustomRoutine(matchedRoutine);
-          return;
-        }
-
-        // 2. Default Start Routines
-        if (lower === 'work start' || lower === 'start work' || lower === 'open work') {
-          runStartRoutine('work');
-          return;
-        }
-        if (lower === 'home start' || lower === 'start home' || lower === 'open home') {
-          runStartRoutine('home');
-          return;
-        }
-        if (lower === 'start') {
-          runStartRoutine(currentMode);
-          return;
-        }
-
-        // Category-based dynamic routine fallback (e.g. "ai start", "comms", "comms start", "internal start")
-        const catAttempt = lower.replace(/\s+start$/, '').trim();
-        if (catAttempt && catAttempt !== 'work' && catAttempt !== 'home') {
-          const catLinks = activeModeData().links.filter(function (l) {
-            return l.category && l.category.toLowerCase() === catAttempt;
-          });
-          if (catLinks.length > 0) {
-            launchLinksGroup(catLinks, catAttempt.toUpperCase());
-            return;
-          }
-        }
-
-        if (lower === 'routines') {
-          const modeObj = activeModeData();
-          const defCount = modeObj.links.filter(function (l) { return l.startRoutine; }).length;
-          const btns = [
-            {
-              label: (currentMode === 'work' ? 'Work Start' : 'Home Start') + ' (' + defCount + ')',
-              onClick: function () { runStartRoutine(currentMode); }
-            }
-          ];
-          modeObj.routines.forEach(function (r) {
-            btns.push({
-              label: r.name + ' \u00b7 /' + r.command + ' (' + r.linkIds.length + ')',
-              onClick: function () { runCustomRoutine(r); }
-            });
-          });
-          btns.push({
-            label: '+ Manage Routines',
-            onClick: function () { setView('workspace'); openRoutineForm(null); }
-          });
-          addConsoleMessage('assistant', 'Available launch routines in ' + currentMode.toUpperCase() + ' mode:', { buttons: btns });
-          return;
-        }
-
-        if (lower.startsWith('routine add ')) {
-          const spec = raw.slice(12).trim();
-          const parts = spec.split('|');
-          const cmdName = (parts[0] || '').trim().toLowerCase().replace(/^\/+/, '');
-          const title = (parts[1] || parts[0] || '').trim();
-          if (!cmdName) {
-            addConsoleMessage('error', 'Usage: /routine add <command> | <Routine Name>');
-            return;
-          }
-          const matchedLinks = activeModeData().links.filter(function (l) {
-            const key = cmdName.replace(/\s+start$/, '');
-            return (l.category && l.category.toLowerCase().indexOf(key) !== -1) || l.title.toLowerCase().indexOf(key) !== -1;
-          });
-          activeModeData().routines.push({
-            id: uid('r'),
-            name: title,
-            command: cmdName,
-            linkIds: matchedLinks.map(function (l) { return l.id; })
-          });
-          saveState();
-          renderRoutines();
-          renderQuickChips();
-          addConsoleMessage('assistant', 'Created routine "' + title + '" (/' + cmdName + ') with ' + matchedLinks.length + ' matched links. Edit links anytime in Workspace.');
-          return;
-        }
 
       /* =======================================================================
          VIRUSTOTAL IOC LOOKUP (IP, DOMAIN, URL SHA-256, FILE HASH + REFANG/DEFANG)
@@ -4626,9 +4514,10 @@
           };
         }
 
-        // 4. Full URL (has http/https scheme OR host/path structure)
+        // 4. Full URL (has http/https scheme OR domain/IP host + path structure)
         const hasScheme = /^https?:\/\//i.test(clean);
-        if (hasScheme || (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(:\d+)?[/?#]/.test(clean))) {
+        const isHostWithPath = /^(?:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(?:[/?#].+)/.test(clean);
+        if (hasScheme || isHostWithPath) {
           try {
             const parsedUrl = new URL(hasScheme ? clean : ('http://' + clean));
             const canonical = parsedUrl.toString();
@@ -4664,18 +4553,63 @@
       }
 
       const VT_FILLER_WORDS = new Set([
-        'ip', 'ipv4', 'ipv6', 'address', 'addresses', 'url', 'urls', 'domain', 'domains',
-        'host', 'hostname', 'site', 'website', 'link', 'links', 'hash', 'hashes', 'file', 'files',
-        'md5', 'sha1', 'sha256', 'sha-1', 'sha-256', 'ioc', 'iocs', 'indicator', 'indicators',
-        'the', 'this', 'that', 'these', 'those', 'a', 'an', 'for', 'me', 'my', 'on', 'in', 'at',
-        'with', 'using', 'via', 'to', 'from', 'and', 'or', 'of', 'is', 'it', 'if', 'whether',
+        'ip', 'ips', 'ipv4', 'ipv4s', 'ipv6', 'ipv6s', 'address', 'addresses', 'addr', 'addrs',
+        'url', 'urls', 'domain', 'domains', 'host', 'hosts', 'hostname', 'hostnames',
+        'site', 'sites', 'website', 'websites', 'link', 'links', 'hash', 'hashes', 'file', 'files',
+        'md5', 'md5s', 'sha1', 'sha1s', 'sha256', 'sha256s', 'sha-1', 'sha-256',
+        'ioc', 'iocs', 'indicator', 'indicators', 'entry', 'entries', 'item', 'items', 'list',
+        'the', 'this', 'that', 'these', 'those', 'following', 'below', 'all', 'both', 'each',
+        'a', 'an', 'for', 'me', 'my', 'on', 'in', 'at', 'with', 'using', 'via', 'to', 'from',
+        'and', 'or', 'of', 'is', 'are', 'it', 'them', 'if', 'whether',
         'safe', 'malicious', 'clean', 'suspicious', 'please', 'thanks', 'virustotal', 'virus',
-        'total', 'vt', 'report', 'reputation', 'check', 'scan', 'lookup', 'inspect', 'analyze'
+        'total', 'vt', 'report', 'reports', 'reputation', 'check', 'scan', 'lookup', 'inspect', 'analyze'
       ]);
+
+      function isVtFillerToken(tok) {
+        const low = String(tok || '').toLowerCase().replace(/^[:=-]+|[:=-]+$/g, '');
+        if (!low) return true;
+        if (VT_FILLER_WORDS.has(low)) return true;
+        // Support slash-combined labels like "address/addresses" or "ip/url/hash" (no dots, no scheme)
+        if (low.indexOf('://') === -1 && low.indexOf('.') === -1 && low.indexOf('/') !== -1) {
+          const parts = low.split('/').filter(Boolean);
+          if (parts.length > 0 && parts.every(function (p) { return VT_FILLER_WORDS.has(p); })) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function extractVtTokens(normalizedArg) {
+        const chunks = String(normalizedArg || '').split(/[\s;|]+/).filter(Boolean);
+        const tokens = [];
+        chunks.forEach(function (chunk) {
+          // Split comma-joined items while preserving commas inside URL query/path unless followed by another URL/IP/Hash
+          const subParts = /:\/\/|\[:\]\/\/|hxxps?:/i.test(chunk)
+            ? chunk.split(/,(?=(?:https?|hxxps?)(?::|\[:\])\/\/|\d{1,3}(?:\.|\[\.\])\d{1,3}(?:\.|\[\.\])\d{1,3}(?:\.|\[\.\])\d{1,3}\b|[a-fA-F0-9]{32}\b|[a-fA-F0-9]{40}\b|[a-fA-F0-9]{64}\b)/i)
+            : chunk.split(',');
+          subParts.forEach(function (part) {
+            const cleaned = part
+              .trim()
+              .replace(/^[`"'<(,;]+|[`"'>),;]+$/g, '')
+              .replace(/[.?!]+$/, '');
+            if (cleaned) tokens.push(cleaned);
+          });
+        });
+        return tokens;
+      }
+
+      function shortenVtChipLabel(str, maxLen) {
+        const s = String(str || '');
+        const limit = maxLen || 48;
+        if (s.length <= limit) return s;
+        const head = Math.ceil((limit - 3) * 0.6);
+        const tail = Math.floor((limit - 3) * 0.4);
+        return s.slice(0, head) + '...' + s.slice(s.length - tail);
+      }
 
       function runVirusTotalFromArgs(argStr) {
         if (!argStr) {
-          addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256 hash> (supports defanged IOCs like 8[.]8[.]8[.]8)');
+          addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256> (accepts multiple comma/space-separated IPs, URLs & hashes at once)');
           return false;
         }
 
@@ -4685,12 +4619,9 @@
           normalizedArg = normalizedArg.replace(/([a-zA-Z0-9-]+)\s+(?:dot|point)\s+([a-zA-Z0-9-]+)/gi, '$1.$2');
         }
 
-        const rawTokens = normalizedArg.split(/[\s,]+/).map(function (t) {
-          return t.trim().replace(/^[`"'<]+|[`"'>.?]+$/g, '');
-        }).filter(Boolean);
-
+        const rawTokens = extractVtTokens(normalizedArg);
         const nonFillerTokens = rawTokens.filter(function (tok) {
-          return !VT_FILLER_WORDS.has(tok.toLowerCase());
+          return !isVtFillerToken(tok);
         });
 
         const candidateLookups = nonFillerTokens.map(buildVirusTotalLookup).filter(Boolean);
@@ -4698,22 +4629,32 @@
           return item.type !== 'VT Search';
         });
 
-        // If at least one real IP, Domain, URL, or Hash was detected, ignore any leftover conversational words
-        let lookups = structuredLookups.length > 0
+        // If at least one real IP, Domain, URL, or Hash was detected, keep all real IOC entries and ignore leftover filler words
+        let rawLookups = structuredLookups.length > 0
           ? structuredLookups
           : (nonFillerTokens.length > 0 ? [buildVirusTotalLookup(nonFillerTokens.join(' '))].filter(Boolean) : []);
 
+        // Deduplicate identical VT target URLs while preserving order of distinct IPs, URLs, domains, and hashes
+        const seenUrls = new Set();
+        const lookups = [];
+        rawLookups.forEach(function (item) {
+          if (!seenUrls.has(item.url)) {
+            seenUrls.add(item.url);
+            lookups.push(item);
+          }
+        });
+
         if (lookups.length === 0) {
-          addConsoleMessage('error', 'Provide a valid IP, domain, URL, or file hash to check on VirusTotal.');
+          addConsoleMessage('error', 'Provide one or more valid IPs, domains, URLs, or file hashes to check on VirusTotal.');
           return false;
         }
 
         if (lookups.length === 1) {
           const item = lookups[0];
           const win = window.open(item.url, '_blank', 'noopener,noreferrer');
-          const linkChips = [{ title: 'VirusTotal ' + item.type, url: item.url }].concat(item.extraLinks);
+          const linkChips = [{ title: 'VirusTotal ' + item.type, url: item.url, tooltip: item.defanged }].concat(item.extraLinks);
           const buttons = item.defanged !== item.indicator
-            ? [{ label: 'Copy Defanged (' + item.defanged + ')', onClick: function () { copyText(item.defanged, 'Defanged IOC'); } }]
+            ? [{ label: 'Copy Defanged (' + shortenVtChipLabel(item.defanged, 34) + ')', onClick: function () { copyText(item.defanged, 'Defanged IOC'); } }]
             : [];
           addConsoleMessage(
             'assistant',
@@ -4729,15 +4670,140 @@
         lookups.forEach(function (item) {
           const win = window.open(item.url, '_blank', 'noopener,noreferrer');
           if (win) opened.push(item);
-          allChips.push({ title: item.type + ': ' + item.defanged, url: item.url });
+          allChips.push({
+            title: item.type + ': ' + shortenVtChipLabel(item.defanged, 46),
+            url: item.url,
+            tooltip: item.type + ' \u2014 ' + item.defanged
+          });
         });
-        addConsoleMessage(
-          'assistant',
-          'Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + ' tab' + (opened.length === 1 ? '' : 's') + ' opened):',
-          { links: allChips }
-        );
+        const defangedList = lookups.map(function (item) { return item.defanged; }).join('\n');
+        const multiButtons = [
+          {
+            label: 'Copy All Defanged (' + lookups.length + ')',
+            onClick: function () { copyText(defangedList, lookups.length + ' defanged IOCs'); }
+          }
+        ];
+        const statusSummary = opened.length === lookups.length
+          ? ('Checked ' + lookups.length + ' indicators on VirusTotal (all ' + opened.length + ' tabs opened):')
+          : ('Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + '/' + lookups.length + ' tabs opened \u2014 tap any option below, or allow pop-ups to open all at once):');
+        addConsoleMessage('assistant', statusSummary, { links: allChips, buttons: multiButtons });
         return true;
       }
+
+      function executeCommand(rawInput) {
+        const trimmed = String(rawInput || '').trim();
+        if (!trimmed) return;
+
+        cmdHistory.unshift(trimmed);
+        if (cmdHistory.length > 60) cmdHistory.pop();
+        cmdHistoryIdx = -1;
+        closeSlashMenu();
+
+        addConsoleMessage('user', trimmed);
+
+        // Normalize optional leading slash (except pure math starting with =)
+        const raw = trimmed.startsWith('/') ? trimmed.slice(1).trim() : trimmed;
+        const lower = raw.toLowerCase();
+
+        // 0. View switching commands
+        if (lower === 'workspace' || lower === 'tools' || lower === 'board') {
+          setView('workspace');
+          addConsoleMessage('assistant', 'Switched to Workspace view.');
+          return;
+        }
+        if (lower === 'chat') {
+          setView('chat');
+          return;
+        }
+        if (lower === 'notes' || lower === 'notepads') {
+          setView('notes');
+          addConsoleMessage('assistant', 'Opened Multi-Notepad Notes Studio (' + activeModeData().notes.length + ' notes).');
+          return;
+        }
+
+        // 1. Custom Routines check (exact match on routine.command)
+        const matchedRoutine = activeModeData().routines.find(function (r) {
+          return r.command.toLowerCase() === lower;
+        });
+        if (matchedRoutine) {
+          runCustomRoutine(matchedRoutine);
+          return;
+        }
+
+        // 2. Default Start Routines
+        if (lower === 'work start' || lower === 'start work' || lower === 'open work') {
+          runStartRoutine('work');
+          return;
+        }
+        if (lower === 'home start' || lower === 'start home' || lower === 'open home') {
+          runStartRoutine('home');
+          return;
+        }
+        if (lower === 'start') {
+          runStartRoutine(currentMode);
+          return;
+        }
+
+        // Category-based dynamic routine fallback (e.g. "ai start", "comms", "comms start", "internal start")
+        const catAttempt = lower.replace(/\s+start$/, '').trim();
+        if (catAttempt && catAttempt !== 'work' && catAttempt !== 'home') {
+          const catLinks = activeModeData().links.filter(function (l) {
+            return l.category && l.category.toLowerCase() === catAttempt;
+          });
+          if (catLinks.length > 0) {
+            launchLinksGroup(catLinks, catAttempt.toUpperCase());
+            return;
+          }
+        }
+
+        if (lower === 'routines') {
+          const modeObj = activeModeData();
+          const defCount = modeObj.links.filter(function (l) { return l.startRoutine; }).length;
+          const btns = [
+            {
+              label: (currentMode === 'work' ? 'Work Start' : 'Home Start') + ' (' + defCount + ')',
+              onClick: function () { runStartRoutine(currentMode); }
+            }
+          ];
+          modeObj.routines.forEach(function (r) {
+            btns.push({
+              label: r.name + ' \u00b7 /' + r.command + ' (' + r.linkIds.length + ')',
+              onClick: function () { runCustomRoutine(r); }
+            });
+          });
+          btns.push({
+            label: '+ Manage Routines',
+            onClick: function () { setView('workspace'); openRoutineForm(null); }
+          });
+          addConsoleMessage('assistant', 'Available launch routines in ' + currentMode.toUpperCase() + ' mode:', { buttons: btns });
+          return;
+        }
+
+        if (lower.startsWith('routine add ')) {
+          const spec = raw.slice(12).trim();
+          const parts = spec.split('|');
+          const cmdName = (parts[0] || '').trim().toLowerCase().replace(/^\/+/, '');
+          const title = (parts[1] || parts[0] || '').trim();
+          if (!cmdName) {
+            addConsoleMessage('error', 'Usage: /routine add <command> | <Routine Name>');
+            return;
+          }
+          const matchedLinks = activeModeData().links.filter(function (l) {
+            const key = cmdName.replace(/\s+start$/, '');
+            return (l.category && l.category.toLowerCase().indexOf(key) !== -1) || l.title.toLowerCase().indexOf(key) !== -1;
+          });
+          activeModeData().routines.push({
+            id: uid('r'),
+            name: title,
+            command: cmdName,
+            linkIds: matchedLinks.map(function (l) { return l.id; })
+          });
+          saveState();
+          renderRoutines();
+          renderQuickChips();
+          addConsoleMessage('assistant', 'Created routine "' + title + '" (/' + cmdName + ') with ' + matchedLinks.length + ' matched links. Edit links anytime in Workspace.');
+          return;
+        }
 
         // 2b. Voice trigger command
         if (lower === 'voice' || lower === 'mic' || lower === 'listen') {
@@ -5243,11 +5309,22 @@
         const withNums = convertSpokenNumbers(cleaned);
         const low = withNums.toLowerCase();
 
-        // 1. Bare defanged IOC or bare MD5/SHA1/SHA256 hash pasted directly
-        if (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(cleaned) ||
-            /^hxxps?:\/\/\S+$/i.test(cleaned) ||
-            /^\d{1,3}\[\.\]\d{1,3}\[\.\]\d{1,3}\[\.\]\d{1,3}$/.test(cleaned)) {
-          return runVirusTotalFromArgs(cleaned);
+        // 1. Bare pasted IOC(s): single or multiple IPs, URLs, defanged domains, or MD5/SHA1/SHA256 hashes
+        const bareTokens = extractVtTokens(cleaned);
+        if (bareTokens.length > 0 && !/[+*^=]/.test(cleaned)) {
+          const hasStrongIoc = bareTokens.some(function (t) {
+            return /^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(t) ||
+              /^(?:https?|hxxps?)(?::|\[:\])\/\//i.test(t) ||
+              /\[\.\]|\(\.\)|\{\.\}/.test(t) ||
+              Boolean(parseIpv4Candidate(refangIndicator(t))) ||
+              Boolean(parseIpv6Candidate(refangIndicator(t)));
+          });
+          if (hasStrongIoc && bareTokens.every(function (t) {
+            const lk = buildVirusTotalLookup(t);
+            return lk && lk.type !== 'VT Search';
+          })) {
+            return runVirusTotalFromArgs(cleaned);
+          }
         }
 
         // 2. Natural-language Math ("what is 18 percent of 1250 plus 45", "15% of 800")
@@ -5350,23 +5427,18 @@
           return true;
         }
 
-        // 4. VirusTotal IOC Check ("check 8 dot 8 dot 8 dot 8 on virustotal", "scan evil.com", "is 1.1.1.1 safe")
-        const isVtIntent = /\b(?:virustotal|virus total|\bvt\b)\b/.test(low) ||
+        // 4. VirusTotal IOC Check ("check 8 dot 8 dot 8 dot 8 on virustotal", "scan 1.1.1.1, evil.com, <hash>", "are 1.1.1.1, 8.8.8.8 safe")
+        const explicitVtMention = /\b(?:virustotal|virus total|vt)\b/.test(low);
+        const isVtIntent = explicitVtMention ||
           /^(?:check|scan|inspect|analyze|lookup|look up)\s+/.test(low) ||
-          /^is\s+.+\s+(?:safe|malicious|clean|suspicious)$/.test(low);
+          /^(?:is|are)\s+.+\s+(?:safe|malicious|clean|suspicious)$/.test(low);
         if (isVtIntent && !/\b(?:tasks?|todos?|notes?|notepads?|routines?|timer)\b/.test(low)) {
-          // Collapse spoken "dot" / "point" between alphanumeric chunks ("8 dot 8 dot 8 dot 8" -> "8.8.8.8", "evil dot com" -> "evil.com")
-          let iocCandidate = withNums;
+          let iocCandidate = withNums.replace(/^look\s+up\s+/i, 'lookup ');
           for (let pass = 0; pass < 5; pass++) {
             iocCandidate = iocCandidate.replace(/([a-zA-Z0-9-]+)\s+(?:dot|point)\s+([a-zA-Z0-9-]+)/gi, '$1.$2');
           }
-          iocCandidate = iocCandidate
-            .replace(/^(?:is|check|scan|inspect|analyze|lookup|look up)\s+(?:if\s+|whether\s+)?(?:this\s+)?(?:ip\s+address|ip|url|domain|hash|address|site|link)?\s*/i, '')
-            .replace(/\s+(?:on|in|with|using|via)\s+(?:virustotal|virus total|vt)\b.*$/i, '')
-            .replace(/\s+(?:is\s+)?(?:safe|malicious|clean|suspicious)\b.*$/i, '')
-            .trim();
-
-          if (iocCandidate && (/[.:/]/.test(iocCandidate) || /^[a-f0-9]{32,64}$/i.test(iocCandidate))) {
+          const hasIocShape = /[.:/]/.test(iocCandidate) || /\b(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})\b/i.test(iocCandidate);
+          if (iocCandidate && (hasIocShape || explicitVtMention)) {
             return runVirusTotalFromArgs(iocCandidate);
           }
         }
