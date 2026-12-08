@@ -1,0 +1,4217 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="work" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portable Assistant</title>
+  <meta name="description" content="Single-file Portable Assistant with Work and Home modes, chat commands, CSP-safe inline calculator, focus timer, tasks, scratchpad, snippets, and private Google Drive sync via Apps Script.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       DESIGN SYSTEM — Work (Slate / Cobalt) & Home (Warm Stone / Sage)
+       ========================================================================= */
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.06);
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur: 180ms;
+    }
+
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+
+    /* Work — Light */
+    html[data-mode="work"][data-theme="light"] {
+      --bg: #f4f6f9;
+      --bg-subtle: #ebeff5;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dfe5ee;
+      --border-strong: #c8d2e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #78869b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-text: #1d4ed8;
+      --accent-contrast: #ffffff;
+      --ok: #15803d;
+      --ok-soft: #ecfdf3;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --console-bg: #f8fafc;
+      --ring-track: #e2e8f0;
+    }
+
+    /* Work — Dark */
+    html[data-mode="work"][data-theme="dark"] {
+      --bg: #0c1017;
+      --bg-subtle: #121822;
+      --surface: #151c27;
+      --surface-2: #1b2433;
+      --border: #253145;
+      --border-strong: #33435e;
+      --text: #edf2f7;
+      --text-secondary: #a0aec0;
+      --text-muted: #6e7f98;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-text: #7cb3ff;
+      --accent-contrast: #08101d;
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.13);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.13);
+      --console-bg: #101620;
+      --ring-track: #253145;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Home — Light */
+    html[data-mode="home"][data-theme="light"] {
+      --bg: #f6f4ef;
+      --bg-subtle: #ece8df;
+      --surface: #fffefb;
+      --surface-2: #f9f7f2;
+      --border: #e4ded2;
+      --border-strong: #cfc6b6;
+      --text: #1c1917;
+      --text-secondary: #57534e;
+      --text-muted: #847d74;
+      --accent: #2c6e5b;
+      --accent-hover: #215747;
+      --accent-soft: #ecf6f2;
+      --accent-text: #225c4b;
+      --accent-contrast: #ffffff;
+      --ok: #15803d;
+      --ok-soft: #ecfdf3;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --console-bg: #f9f7f2;
+      --ring-track: #e4ded2;
+    }
+
+    /* Home — Dark */
+    html[data-mode="home"][data-theme="dark"] {
+      --bg: #12110f;
+      --bg-subtle: #1a1815;
+      --surface: #1e1c18;
+      --surface-2: #26231e;
+      --border: #322e27;
+      --border-strong: #464036;
+      --text: #f3efe8;
+      --text-secondary: #b5ada0;
+      --text-muted: #7f776a;
+      --accent: #4e9f86;
+      --accent-hover: #67b69d;
+      --accent-soft: rgba(78, 159, 134, 0.15);
+      --accent-text: #7ccab1;
+      --accent-contrast: #0c1613;
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.13);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.13);
+      --console-bg: #171512;
+      --ring-track: #322e27;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.30);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.48);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Privacy shield blur */
+    body.privacy-blur .sensitive {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 160ms ease;
+    }
+    body.privacy-blur .sensitive:hover {
+      filter: blur(2px);
+    }
+
+    /* =========================================================================
+       LAYOUT SHELL
+       ========================================================================= */
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100vh;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      transition: background var(--dur) var(--ease);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-badge {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    /* Mode Segmented Control */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--dur) var(--ease);
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Header Actions */
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 500;
+      font-size: 13px;
+      transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform 100ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-contrast);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .btn-soft:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: transparent;
+      background: var(--danger-soft);
+    }
+
+    .btn-danger:hover {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+    }
+
+    .btn-icon.btn-sm {
+      width: 28px;
+      padding: 0;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: var(--ok); }
+    .status-dot.warn { background: var(--warn); }
+    .status-dot.err { background: var(--danger); }
+
+    /* =========================================================================
+       WORKSPACE 2-COLUMN GRID
+       ========================================================================= */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 16px;
+      align-items: start;
+      flex: 1;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .card-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =========================================================================
+       ASSISTANT COMMAND CONSOLE
+       ========================================================================= */
+    .console-feed {
+      background: var(--console-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 100%;
+    }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .msg-bubble {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .msg.user .msg-bubble {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      align-self: flex-end;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .msg.assistant .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .msg.error .msg-bubble {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    .msg-pre {
+      margin: 6px 0 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .msg-link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--accent-text);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .msg-link-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Command Input Bar */
+    .cmd-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cmd-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 5px 6px 5px 12px;
+      transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+    }
+
+    .cmd-input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--surface);
+    }
+
+    .cmd-prompt {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent-text);
+      user-select: none;
+    }
+
+    .cmd-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 6px 0;
+    }
+
+    .cmd-input::placeholder {
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+
+    .calc-live-pill {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calc-live-pill.visible {
+      display: inline-flex;
+    }
+
+    .quick-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      transition: all var(--dur) var(--ease);
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+
+    /* =========================================================================
+       START ROUTINE & LINKS
+       ========================================================================= */
+    .routine-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .routine-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .routine-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .routine-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+    }
+
+    .link-row:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .link-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .link-monogram {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      color: var(--accent-text);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .link-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .link-name {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-host {
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .tag-pill.routine {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .link-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 18px 16px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-state strong {
+      font-size: 13.5px;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .empty-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    /* Inline Link Form */
+    .inline-form {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+    }
+
+    .inline-form.open {
+      display: flex;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      transition: border-color var(--dur) var(--ease);
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       FOCUS TIMER
+       ========================================================================= */
+    .timer-layout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .timer-ring-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+
+    .timer-svg {
+      width: 112px;
+      height: 112px;
+      transform: rotate(-90deg);
+    }
+
+    .timer-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 7;
+    }
+
+    .timer-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 280ms linear, stroke var(--dur) var(--ease);
+    }
+
+    .timer-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .timer-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    .timer-right {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .timer-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all var(--dur) var(--ease);
+    }
+
+    .preset-btn.active, .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+
+    .timer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .timer-custom-input {
+      width: 66px;
+      height: 30px;
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* =========================================================================
+       WORKBENCH TABS (Tasks, Scratchpad, Snippets, Calculator)
+       ========================================================================= */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all var(--dur) var(--ease);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--bg-subtle);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.active .tab-count {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 14px 16px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Tasks */
+    .task-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .task-add-row .input {
+      flex: 1;
+    }
+
+    .task-add-row .select {
+      width: 96px;
+      flex-shrink: 0;
+    }
+
+    .task-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .progress-bar {
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 240ms var(--ease);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .task-item.done {
+      opacity: 0.65;
+      background: var(--surface-2);
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+    }
+
+    .task-check {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .prio-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .prio-high { background: var(--danger-soft); color: var(--danger); }
+    .prio-med { background: var(--warn-soft); color: var(--warn); }
+    .prio-low { background: var(--bg-subtle); color: var(--text-secondary); }
+
+    /* Scratchpad */
+    .scratchpad-area {
+      width: 100%;
+      min-height: 270px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--console-bg);
+      color: var(--text);
+    }
+
+    .scratchpad-area:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .scratchpad-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Snippets */
+    .snippet-toolbar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .snippet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .snippet-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .snippet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .snippet-body {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      background: var(--surface-2);
+      border-radius: 6px;
+      padding: 7px 9px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    /* Calculator */
+    .calc-display {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--console-bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .calc-expr-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .calc-result-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .calc-result {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-text);
+      overflow-x: auto;
+    }
+
+    .calc-result.error {
+      font-size: 13px;
+      color: var(--danger);
+    }
+
+    .calc-fn-bar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .calc-history {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 175px;
+      overflow-y: auto;
+    }
+
+    .calc-hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .calc-hist-item:hover {
+      border-color: var(--accent);
+    }
+
+    /* =========================================================================
+       MODAL (Sync & Backup Settings)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 25, 0.54);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 600px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .modal-section h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modal-section p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .sync-status-box {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .sync-status-box.ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+    .sync-status-box.err { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .code-snippet {
+      margin: 0;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--console-bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      max-height: 170px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .console-feed {
+        height: 240px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 12px 12px 24px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .timer-layout {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- =======================================================================
+         TOP HEADER
+         ======================================================================= -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PA</div>
+        <div class="brand-text">
+          <h1 class="brand-title">
+            Portable Assistant
+            <span class="mode-badge" id="modeBadge">Work</span>
+          </h1>
+          <span class="brand-sub" id="clockSubtitle">Local workspace &middot; CSP-safe</span>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Workspace mode">
+        <button type="button" class="mode-btn active" id="modeWorkBtn" data-mode="work" role="tab" aria-selected="true">Work</button>
+        <button type="button" class="mode-btn" id="modeHomeBtn" data-mode="home" role="tab" aria-selected="false">Home</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn" id="openSyncBtn" title="Google Drive Apps Script Sync & JSON Backup">
+          <span class="status-dot" id="syncDot"></span>
+          <span id="syncBtnLabel">Drive Sync</span>
+        </button>
+        <button type="button" class="btn btn-icon" id="privacyBtn" title="Toggle Privacy Blur (Alt+P)" aria-label="Toggle Privacy Blur">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </button>
+        <button type="button" class="btn btn-icon" id="themeBtn" title="Toggle Light / Dark Theme (Alt+T)" aria-label="Toggle Theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         MAIN WORKSPACE
+         ======================================================================= -->
+    <main class="workspace">
+      <!-- LEFT COLUMN: Command Console + Start Routine / Links -->
+      <div class="col">
+        <!-- Assistant Command Console -->
+        <section class="card" aria-label="Command Console">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Command Console</h2>
+              <span class="card-meta" id="consoleHint">type help or = 2+2</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearConsoleBtn">Clear</button>
+          </div>
+
+          <div class="card-body">
+            <div class="console-feed sensitive" id="consoleFeed" role="log" aria-live="polite"></div>
+
+            <form class="cmd-form" id="cmdForm" autocomplete="off">
+              <div class="cmd-input-wrap">
+                <span class="cmd-prompt" aria-hidden="true">&gt;</span>
+                <input
+                  type="text"
+                  id="cmdInput"
+                  class="cmd-input"
+                  placeholder="Try: work start, = (1250*0.18)+45, timer 25, task Review logs, sync, help"
+                  aria-label="Command input"
+                >
+                <span class="calc-live-pill" id="cmdCalcPreview" aria-live="polite"></span>
+                <button type="submit" class="btn btn-primary btn-sm" id="cmdRunBtn">Run</button>
+              </div>
+              <div class="quick-chips" id="quickChips"></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Start Routine & Mode Links -->
+        <section class="card" aria-label="Start Routine and Links">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title" id="linksCardTitle">Work Launcher</h2>
+              <span class="card-meta" id="linksCountMeta">0 links</span>
+            </div>
+            <button type="button" class="btn btn-sm" id="toggleAddLinkBtn">+ Add Link</button>
+          </div>
+
+          <div class="card-body">
+            <div class="routine-bar">
+              <div class="routine-info">
+                <span class="routine-title" id="routineTitle">Work Start Routine</span>
+                <span class="routine-sub" id="routineSub">Open all pinned routine links in one click or via "work start".</span>
+              </div>
+              <button type="button" class="btn btn-primary" id="runRoutineBtn">Run Work Start</button>
+            </div>
+
+            <!-- Add / Edit Link Form -->
+            <form class="inline-form" id="linkForm">
+              <input type="hidden" id="linkEditId">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="linkTitleInput">Title</label>
+                  <input type="text" id="linkTitleInput" class="input" placeholder="e.g. Claude, Console, Docs" required>
+                </div>
+                <div class="field">
+                  <label for="linkCategoryInput">Category</label>
+                  <input type="text" id="linkCategoryInput" class="input" placeholder="e.g. AI, Comms, Internal">
+                </div>
+                <div class="field full">
+                  <label for="linkUrlInput">URL (https:// or http://)</label>
+                  <input type="url" id="linkUrlInput" class="input" placeholder="https://example.com" required>
+                </div>
+              </div>
+              <div class="btn-row" style="justify-content: space-between;">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="linkRoutineCheck" checked>
+                  <span>Include in Start Routine</span>
+                </label>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-ghost btn-sm" id="cancelLinkBtn">Cancel</button>
+                  <button type="submit" class="btn btn-primary btn-sm" id="saveLinkBtn">Save Link</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="links-list sensitive" id="linksList"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Focus Timer + Workbench (Tasks, Scratchpad, Snippets, Calculator) -->
+      <div class="col">
+        <!-- Focus Timer -->
+        <section class="card" aria-label="Focus Timer">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Focus Timer</h2>
+              <span class="card-meta" id="timerSessionsMeta">0 sessions</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="timerSoundBtn" title="Toggle completion chime">Sound: On</button>
+          </div>
+
+          <div class="card-body">
+            <div class="timer-layout">
+              <div class="timer-ring-wrap">
+                <svg class="timer-svg" viewBox="0 0 112 112" aria-hidden="true">
+                  <circle class="timer-track" cx="56" cy="56" r="48"></circle>
+                  <circle class="timer-progress" id="timerRing" cx="56" cy="56" r="48"></circle>
+                </svg>
+                <div class="timer-center">
+                  <span class="timer-digits" id="timerDigits">25:00</span>
+                  <span class="timer-label" id="timerPhaseLabel">Focus</span>
+                </div>
+              </div>
+
+              <div class="timer-right">
+                <div class="timer-presets" id="timerPresets">
+                  <button type="button" class="preset-btn active" data-min="25" data-label="Focus">25m</button>
+                  <button type="button" class="preset-btn" data-min="50" data-label="Deep">50m</button>
+                  <button type="button" class="preset-btn" data-min="5" data-label="Break">5m</button>
+                  <button type="button" class="preset-btn" data-min="15" data-label="Long">15m</button>
+                  <input type="number" id="timerCustomMin" class="input timer-custom-input" min="1" max="180" placeholder="Min" aria-label="Custom minutes">
+                </div>
+                <div class="timer-controls">
+                  <button type="button" class="btn btn-primary" id="timerStartPauseBtn">Start</button>
+                  <button type="button" class="btn" id="timerResetBtn">Reset</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="timerSetCustomBtn">Set Min</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Workbench Card -->
+        <section class="card" aria-label="Workspace Workbench">
+          <div class="tabs-bar" role="tablist" aria-label="Workbench tools">
+            <button type="button" class="tab-btn active" data-tab="tasks" role="tab" aria-selected="true">
+              Tasks <span class="tab-count" id="tasksTabCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="scratchpad" role="tab" aria-selected="false">
+              Scratchpad
+            </button>
+            <button type="button" class="tab-btn" data-tab="snippets" role="tab" aria-selected="false">
+              Snippets <span class="tab-count" id="snippetsTabCount">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="calculator" role="tab" aria-selected="false">
+              Calculator
+            </button>
+          </div>
+
+          <!-- TAB 1: TASKS -->
+          <div class="tab-panel active" id="panel-tasks" role="tabpanel">
+            <form class="task-add-row" id="taskForm">
+              <input type="text" id="taskInput" class="input" placeholder="Add a task for this mode..." aria-label="New task">
+              <select id="taskPrioSelect" class="select" aria-label="Task priority">
+                <option value="med">Med</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+              <button type="submit" class="btn btn-primary">Add</button>
+            </form>
+
+            <div class="progress-bar" aria-hidden="true">
+              <div class="progress-fill" id="taskProgressFill"></div>
+            </div>
+
+            <div class="task-toolbar">
+              <div class="filter-pills" id="taskFilterPills">
+                <button type="button" class="btn btn-sm btn-soft" data-filter="all">All</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-filter="active">Active</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-filter="done">Done</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="clearDoneTasksBtn">Clear Done</button>
+            </div>
+
+            <div class="task-list sensitive" id="taskList"></div>
+          </div>
+
+          <!-- TAB 2: SCRATCHPAD -->
+          <div class="tab-panel" id="panel-scratchpad" role="tabpanel">
+            <textarea
+              id="scratchpadArea"
+              class="scratchpad-area sensitive"
+              placeholder="Write notes, checklists, or incident details here. Auto-saves per mode..."
+              aria-label="Scratchpad notes"
+            ></textarea>
+            <div class="scratchpad-footer">
+              <span id="scratchpadStats">0 words &middot; 0 chars</span>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm" id="padTimestampBtn">+ Timestamp</button>
+                <button type="button" class="btn btn-sm" id="padCopyBtn">Copy</button>
+                <button type="button" class="btn btn-sm" id="padDownloadBtn">Download .md</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="padClearBtn">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SNIPPETS -->
+          <div class="tab-panel" id="panel-snippets" role="tabpanel">
+            <div class="snippet-toolbar">
+              <input type="search" id="snippetSearchInput" class="input" placeholder="Filter snippets by title, tag, or content..." aria-label="Search snippets">
+              <button type="button" class="btn btn-primary" id="toggleAddSnippetBtn">+ New</button>
+            </div>
+
+            <form class="inline-form" id="snippetForm">
+              <input type="hidden" id="snippetEditId">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="snippetTitleInput">Title</label>
+                  <input type="text" id="snippetTitleInput" class="input" placeholder="e.g. Triage Template" required>
+                </div>
+                <div class="field">
+                  <label for="snippetTagInput">Tag</label>
+                  <input type="text" id="snippetTagInput" class="input" placeholder="e.g. Ops, SQL, Reply">
+                </div>
+                <div class="field full">
+                  <label for="snippetBodyInput">Content</label>
+                  <textarea id="snippetBodyInput" class="textarea" rows="4" placeholder="Paste snippet text or command..." required></textarea>
+                </div>
+              </div>
+              <div class="btn-row" style="justify-content: flex-end;">
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelSnippetBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Save Snippet</button>
+              </div>
+            </form>
+
+            <div class="snippet-list sensitive" id="snippetList"></div>
+          </div>
+
+          <!-- TAB 4: CSP-SAFE INLINE CALCULATOR -->
+          <div class="tab-panel" id="panel-calculator" role="tabpanel">
+            <div class="calc-display">
+              <input
+                type="text"
+                id="calcInput"
+                class="calc-expr-input"
+                placeholder="Enter expression: (1250 * 18%) + sqrt(144) + 2^8"
+                aria-label="Calculator expression"
+                autocomplete="off"
+              >
+              <div class="calc-result-row">
+                <span class="calc-result" id="calcResult">0</span>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-sm" id="calcEvalBtn">Evaluate</button>
+                  <button type="button" class="btn btn-sm" id="calcCopyBtn">Copy</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="calcClearBtn">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="calc-fn-bar" id="calcFnBar">
+              <button type="button" class="chip" data-insert="sqrt(">sqrt(</button>
+              <button type="button" class="chip" data-insert="^">^</button>
+              <button type="button" class="chip" data-insert="%">%</button>
+              <button type="button" class="chip" data-insert="pi">pi</button>
+              <button type="button" class="chip" data-insert="ans">ans</button>
+              <button type="button" class="chip" data-insert="round(">round(</button>
+              <button type="button" class="chip" data-insert="ln(">ln(</button>
+              <button type="button" class="chip" data-insert="log(">log(</button>
+              <button type="button" class="chip" data-insert="min(">min(</button>
+              <button type="button" class="chip" data-insert="max(">max(</button>
+            </div>
+
+            <div class="card-meta">Pure recursive-descent parser &middot; Zero eval() / Function() &middot; Strict CSP-safe</div>
+            <div class="calc-history" id="calcHistory"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       SYNC & BACKUP MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="syncModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="syncModalTitle">Google Drive Sync &amp; Local Backup</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeSyncModalBtn" aria-label="Close modal">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Google Apps Script Web App Sync (Drive Folder: "PA")</h3>
+          <p>
+            Your private Work links, tasks, notes, and snippets are stored only in your browser and your private Google Drive
+            <strong>PA/pa-data.json</strong> file &mdash; never in public HTML.
+          </p>
+
+          <div class="field">
+            <label for="syncUrlInput">Apps Script Web App URL (ends with /exec)</label>
+            <input type="url" id="syncUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+
+          <div class="field">
+            <label for="syncTokenInput">Sync Token (stored locally in this browser only)</label>
+            <input type="password" id="syncTokenInput" class="input" placeholder="Paste your SYNC_TOKEN">
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoSyncCheck">
+            <span>Auto-push changes to Google Drive (debounced 2.5s)</span>
+          </label>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="saveSyncConfigBtn">Save Config</button>
+            <button type="button" class="btn btn-sm" id="testSyncBtn">Test Connection</button>
+            <button type="button" class="btn btn-soft btn-sm" id="pullSyncBtn">Pull from Drive</button>
+            <button type="button" class="btn btn-soft btn-sm" id="pushSyncBtn">Push to Drive</button>
+          </div>
+
+          <div class="sync-status-box" id="syncStatusBox">Status: Local only (not connected yet)</div>
+        </div>
+
+        <div class="modal-section">
+          <h3>JSON Import / Export (pa-data.json)</h3>
+          <p>
+            Download your private <strong>pa-data.json</strong> directly from your Google Drive <strong>PA</strong> folder and import it here anytime, or export a local backup.
+          </p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="importJsonBtn">Import pa-data.json</button>
+            <button type="button" class="btn btn-sm" id="exportJsonBtn">Export pa-data.json</button>
+            <input type="file" id="importJsonFile" accept=".json,application/json" class="sr-only">
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="btn-row" style="justify-content: space-between;">
+            <h3>Apps Script Backend (Code.gs)</h3>
+            <button type="button" class="btn btn-sm" id="copyGasBtn">Copy Code.gs</button>
+          </div>
+          <p>
+            1. Open <strong>script.google.com</strong> &rarr; New Project &rarr; paste Code.gs &rarr; run <code>initSyncToken()</code> once to generate your token.<br>
+            2. Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).<br>
+            3. Paste the <code>/exec</code> URL and token above, then click <strong>Pull from Drive</strong>.
+          </p>
+          <pre class="code-snippet" id="gasPreview"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         CONSTANTS & STORAGE KEYS
+         ======================================================================= */
+      const STORAGE_DATA_KEY = 'pa_state_v1';
+      const STORAGE_SYNC_KEY = 'pa_sync_config_v1';
+      const STORAGE_UI_KEY = 'pa_ui_prefs_v1';
+
+      const APPS_SCRIPT_TEMPLATE = [
+        'const CONFIG = {',
+        "  FOLDER_NAME: 'PA',",
+        "  FILE_NAME: 'pa-data.json',",
+        "  DEFAULT_SYNC_TOKEN: 'CHANGE_ME_TO_A_STRONG_SECRET'",
+        '};',
+        '',
+        'function initSyncToken() {',
+        '  const props = PropertiesService.getScriptProperties();',
+        "  const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 16);",
+        "  props.setProperty('SYNC_TOKEN', token);",
+        "  Logger.log('SYNC_TOKEN: ' + token);",
+        '  return token;',
+        '}',
+        '',
+        'function doGet() {',
+        '  return jsonResponse({ ok: true, service: "Portable Assistant Drive Sync", folder: CONFIG.FOLDER_NAME, file: CONFIG.FILE_NAME });',
+        '}',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    if (!e || !e.postData || !e.postData.contents) return jsonResponse({ ok: false, error: "Missing body" });',
+        '    const body = JSON.parse(e.postData.contents);',
+        '    const props = PropertiesService.getScriptProperties();',
+        "    const expected = (props.getProperty('SYNC_TOKEN') || CONFIG.DEFAULT_SYNC_TOKEN || '').trim();",
+        "    if (!expected || expected === 'CHANGE_ME_TO_A_STRONG_SECRET') return jsonResponse({ ok: false, error: 'SYNC_TOKEN not configured' });",
+        '    if (!body.token || String(body.token).trim() !== expected) return jsonResponse({ ok: false, error: "Unauthorized" });',
+        '    const action = String(body.action || "").toLowerCase();',
+        '    const folders = DriveApp.getFoldersByName(CONFIG.FOLDER_NAME);',
+        '    const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.FOLDER_NAME);',
+        '    const files = folder.getFilesByName(CONFIG.FILE_NAME);',
+        '    const file = files.hasNext() ? files.next() : null;',
+        '    if (action === "ping") return jsonResponse({ ok: true, folderName: folder.getName(), fileExists: !!file, lastUpdated: file ? file.getLastUpdated().toISOString() : null });',
+        '    if (action === "load") {',
+        '      if (!file) return jsonResponse({ ok: true, exists: false, data: null });',
+        '      return jsonResponse({ ok: true, exists: true, lastUpdated: file.getLastUpdated().toISOString(), data: JSON.parse(file.getBlob().getDataAsString("UTF-8")) });',
+        '    }',
+        '    if (action === "save") {',
+        '      if (!body.data || !body.data.modes) return jsonResponse({ ok: false, error: "Invalid data" });',
+        '      const lock = LockService.getScriptLock(); lock.waitLock(15000);',
+        '      try {',
+        '        const now = new Date().toISOString();',
+        '        const content = JSON.stringify(Object.assign({}, body.data, { updatedAt: now }), null, 2);',
+        '        if (file) file.setContent(content); else folder.createFile(CONFIG.FILE_NAME, content, MimeType.PLAIN_TEXT);',
+        '        return jsonResponse({ ok: true, savedAt: now });',
+        '      } finally { lock.releaseLock(); }',
+        '    }',
+        '    return jsonResponse({ ok: false, error: "Unknown action" });',
+        '  } catch (err) { return jsonResponse({ ok: false, error: String(err && err.message || err) }); }',
+        '}',
+        '',
+        'function jsonResponse(obj) {',
+        '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+        '}'
+      ].join('\n');
+
+      /* =======================================================================
+         DEFAULT STATE (ZERO PRIVATE OR INTERNAL LINKS IN PUBLIC HTML)
+         ======================================================================= */
+      function createDefaultState() {
+        const now = new Date().toISOString();
+        return {
+          schemaVersion: 1,
+          updatedAt: now,
+          settings: {
+            defaultMode: 'work',
+            theme: 'light',
+            pomodoro: { focus: 25, deep: 50, short: 5, long: 15, sound: true }
+          },
+          modes: {
+            work: {
+              links: [],
+              tasks: [],
+              scratchpad: '# Work Scratchpad\n\nConnect Google Drive Sync or import pa-data.json from your PA folder to load your private Work Start links and workspace.\n',
+              snippets: [
+                {
+                  id: 'ws-default-1',
+                  title: 'Quick Status Update',
+                  tag: 'Status',
+                  body: 'Done:\n- \nNext:\n- \nBlockers:\n- None'
+                }
+              ],
+              sessionsCompleted: 0
+            },
+            home: {
+              links: [
+                { id: 'hl-default-1', title: 'Google Drive', url: 'https://drive.google.com/', startRoutine: true, category: 'Cloud' },
+                { id: 'hl-default-2', title: 'GitHub', url: 'https://github.com/', startRoutine: true, category: 'Dev' }
+              ],
+              tasks: [],
+              scratchpad: '# Home Scratchpad\n\nPersonal notes, reading list, and weekend ideas.\n',
+              snippets: [
+                {
+                  id: 'hs-default-1',
+                  title: 'Quick Checklist',
+                  tag: 'Personal',
+                  body: '- [ ] Item 1\n- [ ] Item 2\n- [ ] Item 3'
+                }
+              ],
+              sessionsCompleted: 0
+            }
+          }
+        };
+      }
+
+      /* =======================================================================
+         CSP-SAFE MATHEMATICAL EXPRESSION PARSER (NO eval / NO Function)
+         Recursive-descent parser supporting:
+           + - * / ^ % (modulo & postfix percent), unary +/-, parentheses,
+           implicit multiplication (2pi, 3(4+5)), constants (pi, e, tau, ans),
+           and functions (sqrt, cbrt, abs, round, floor, ceil, sin, cos, tan,
+           asin, acos, atan, log, ln, log2, exp, min, max, pow, mod, clamp).
+         ======================================================================= */
+      const SafeCalc = (function () {
+        const CONSTANTS = {
+          pi: Math.PI,
+          e: Math.E,
+          tau: Math.PI * 2
+        };
+
+        const FUNCTIONS = {
+          sqrt: function (a) { return Math.sqrt(a); },
+          cbrt: function (a) { return Math.cbrt(a); },
+          abs: function (a) { return Math.abs(a); },
+          round: function (a, d) {
+            if (d === undefined) return Math.round(a);
+            const f = Math.pow(10, Math.trunc(d));
+            return Math.round(a * f) / f;
+          },
+          floor: function (a) { return Math.floor(a); },
+          ceil: function (a) { return Math.ceil(a); },
+          sin: function (a) { return Math.sin(a); },
+          cos: function (a) { return Math.cos(a); },
+          tan: function (a) { return Math.tan(a); },
+          asin: function (a) { return Math.asin(a); },
+          acos: function (a) { return Math.acos(a); },
+          atan: function (a) { return Math.atan(a); },
+          log: function (a) { return Math.log10 ? Math.log10(a) : Math.log(a) / Math.LN10; },
+          ln: function (a) { return Math.log(a); },
+          log2: function (a) { return Math.log2 ? Math.log2(a) : Math.log(a) / Math.LN2; },
+          exp: function (a) { return Math.exp(a); },
+          pow: function (a, b) { return Math.pow(a, b); },
+          mod: function (a, b) { return a % b; },
+          min: function () { return Math.min.apply(null, arguments); },
+          max: function () { return Math.max.apply(null, arguments); },
+          clamp: function (v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+        };
+
+        function tokenize(src) {
+          if (src.length > 500) throw new Error('Expression too long (max 500 chars).');
+          const tokens = [];
+          let i = 0;
+          while (i < src.length) {
+            const ch = src[i];
+            if (/\s/.test(ch)) {
+              i++;
+              continue;
+            }
+            if ((ch >= '0' && ch <= '9') || (ch === '.' && i + 1 < src.length && src[i + 1] >= '0' && src[i + 1] <= '9')) {
+              let start = i;
+              let seenDot = false;
+              while (i < src.length && ((src[i] >= '0' && src[i] <= '9') || (!seenDot && src[i] === '.'))) {
+                if (src[i] === '.') seenDot = true;
+                i++;
+              }
+              if (i < src.length && (src[i] === 'e' || src[i] === 'E')) {
+                let j = i + 1;
+                if (j < src.length && (src[j] === '+' || src[j] === '-')) j++;
+                if (j < src.length && src[j] >= '0' && src[j] <= '9') {
+                  i = j;
+                  while (i < src.length && src[i] >= '0' && src[i] <= '9') i++;
+                }
+              }
+              const num = Number(src.slice(start, i));
+              if (!Number.isFinite(num)) throw new Error('Invalid number.');
+              tokens.push({ type: 'num', value: num });
+              continue;
+            }
+            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch === '_') {
+              let start = i;
+              while (i < src.length && /[a-zA-Z0-9_]/.test(src[i])) i++;
+              tokens.push({ type: 'id', value: src.slice(start, i).toLowerCase() });
+              continue;
+            }
+            if (ch === '*' && src[i + 1] === '*') {
+              tokens.push({ type: 'op', value: '^' });
+              i += 2;
+              continue;
+            }
+            if ('+-*/^%'.indexOf(ch) !== -1) {
+              tokens.push({ type: 'op', value: ch });
+              i++;
+              continue;
+            }
+            if (ch === '(' || ch === ')' || ch === ',') {
+              tokens.push({ type: ch, value: ch });
+              i++;
+              continue;
+            }
+            throw new Error('Unexpected character "' + ch + '"');
+          }
+          return tokens;
+        }
+
+        function evaluate(input, lastAns) {
+          const clean = String(input || '').trim().replace(/^=\s*/, '');
+          if (!clean) throw new Error('Empty expression.');
+          const tokens = tokenize(clean);
+          if (!tokens.length) throw new Error('Empty expression.');
+
+          let pos = 0;
+          let depth = 0;
+
+          function peek(offset) {
+            return tokens[pos + (offset || 0)] || null;
+          }
+
+          function consume() {
+            return tokens[pos++];
+          }
+
+          function startsPrimary(tok) {
+            return tok && (tok.type === 'num' || tok.type === 'id' || tok.type === '(');
+          }
+
+          function parseAddSub() {
+            let left = parseMulDiv();
+            while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+              const op = consume().value;
+              const right = parseMulDiv();
+              left = op === '+' ? left + right : left - right;
+            }
+            return left;
+          }
+
+          function parseMulDiv() {
+            let left = parseUnary();
+            while (true) {
+              const t = peek();
+              if (!t) break;
+              if (t.type === 'op' && (t.value === '*' || t.value === '/')) {
+                consume();
+                const right = parseUnary();
+                if (t.value === '/' && right === 0) throw new Error('Division by zero.');
+                left = t.value === '*' ? left * right : left / right;
+                continue;
+              }
+              if (t.type === 'op' && t.value === '%') {
+                const nextTok = peek(1);
+                // Binary modulo if followed by a primary value or unary sign + primary
+                if (startsPrimary(nextTok) || (nextTok && nextTok.type === 'op' && (nextTok.value === '+' || nextTok.value === '-'))) {
+                  consume();
+                  const right = parseUnary();
+                  if (right === 0) throw new Error('Modulo by zero.');
+                  left = left % right;
+                  continue;
+                }
+                break;
+              }
+              // Implicit multiplication e.g. 2pi, 3(4+5), (2+1)(3+1)
+              if (startsPrimary(t)) {
+                const right = parseUnary();
+                left = left * right;
+                continue;
+              }
+              break;
+            }
+            return left;
+          }
+
+          function parseUnary() {
+            const t = peek();
+            if (t && t.type === 'op' && (t.value === '+' || t.value === '-')) {
+              consume();
+              const val = parseUnary();
+              return t.value === '-' ? -val : val;
+            }
+            return parsePower();
+          }
+
+          function parsePower() {
+            let base = parsePostfix();
+            if (peek() && peek().type === 'op' && peek().value === '^') {
+              consume();
+              const exp = parseUnary();
+              base = Math.pow(base, exp);
+            }
+            return base;
+          }
+
+          function parsePostfix() {
+            let val = parsePrimary();
+            while (peek() && peek().type === 'op' && peek().value === '%') {
+              const nextTok = peek(1);
+              if (startsPrimary(nextTok)) break; // let parseMulDiv treat as binary modulo
+              consume();
+              val = val / 100;
+            }
+            return val;
+          }
+
+          function parsePrimary() {
+            depth++;
+            if (depth > 64) throw new Error('Expression nesting too deep.');
+            try {
+              const t = peek();
+              if (!t) throw new Error('Unexpected end of expression.');
+              if (t.type === 'num') {
+                consume();
+                return t.value;
+              }
+              if (t.type === 'id') {
+                consume();
+                const name = t.value;
+                if (peek() && peek().type === '(') {
+                  const fn = FUNCTIONS[name];
+                  if (!fn) throw new Error('Unknown function "' + name + '".');
+                  consume(); // '('
+                  const args = [];
+                  if (!peek() || peek().type !== ')') {
+                    args.push(parseAddSub());
+                    while (peek() && peek().type === ',') {
+                      consume();
+                      args.push(parseAddSub());
+                    }
+                  }
+                  if (!peek() || peek().type !== ')') throw new Error('Missing closing ")".');
+                  consume();
+                  if (args.length === 0) throw new Error('Function "' + name + '" requires arguments.');
+                  return fn.apply(null, args);
+                }
+                if (name === 'ans') return Number.isFinite(lastAns) ? lastAns : 0;
+                if (Object.prototype.hasOwnProperty.call(CONSTANTS, name)) return CONSTANTS[name];
+                throw new Error('Unknown identifier "' + name + '".');
+              }
+              if (t.type === '(') {
+                consume();
+                const val = parseAddSub();
+                if (!peek() || peek().type !== ')') throw new Error('Missing closing ")".');
+                consume();
+                return val;
+              }
+              throw new Error('Unexpected token "' + t.value + '".');
+            } finally {
+              depth--;
+            }
+          }
+
+          const result = parseAddSub();
+          if (pos < tokens.length) {
+            throw new Error('Unexpected token "' + tokens[pos].value + '".');
+          }
+          if (!Number.isFinite(result)) {
+            throw new Error('Result is not a finite number.');
+          }
+          return result;
+        }
+
+        function formatResult(num) {
+          if (Math.abs(num) < 1e-12) return '0';
+          const rounded = Number(num.toPrecision(12));
+          return String(rounded);
+        }
+
+        function looksLikeMath(str) {
+          const s = str.trim();
+          if (!s) return false;
+          if (s.startsWith('=')) return true;
+          // Must contain at least one digit or known math function + operator/paren
+          if (!/[0-9]/.test(s) && !/^(pi|e|tau|ans)\b/i.test(s)) return false;
+          return /^[0-9a-zA-Z_.,\s+\-*/^%()]+$/.test(s) && /[+\-*/^%()]/.test(s);
+        }
+
+        return { evaluate: evaluate, formatResult: formatResult, looksLikeMath: looksLikeMath };
+      })();
+
+      /* =======================================================================
+         APPLICATION STATE & PERSISTENCE
+         ======================================================================= */
+      let state = loadState();
+      let syncConfig = loadSyncConfig();
+      let uiPrefs = loadUiPrefs();
+
+      let currentMode = uiPrefs.mode === 'home' ? 'home' : (state.settings && state.settings.defaultMode === 'home' ? 'home' : 'work');
+      let currentTab = 'tasks';
+      let taskFilter = 'all';
+      let lastCalcAns = 0;
+      let calcHistory = [];
+      let cmdHistory = [];
+      let cmdHistoryIdx = -1;
+      let autoSyncTimer = null;
+      let syncBusy = false;
+
+      // Focus timer runtime state
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
+      let timerTotalSec = (state.settings && state.settings.pomodoro && state.settings.pomodoro.focus ? state.settings.pomodoro.focus : 25) * 60;
+      let timerRemainingSec = timerTotalSec;
+      let timerPhase = 'Focus';
+      let timerRunning = false;
+      let timerIntervalId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DATA_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          return normalizeState(parsed);
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function normalizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== 'object') return def;
+        const out = {
+          schemaVersion: 1,
+          updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : def.updatedAt,
+          settings: Object.assign({}, def.settings, raw.settings || {}, {
+            pomodoro: Object.assign({}, def.settings.pomodoro, (raw.settings && raw.settings.pomodoro) || {})
+          }),
+          modes: {
+            work: normalizeModeData(raw.modes && raw.modes.work, def.modes.work),
+            home: normalizeModeData(raw.modes && raw.modes.home, def.modes.home)
+          }
+        };
+        return out;
+      }
+
+      function normalizeModeData(m, fallback) {
+        if (!m || typeof m !== 'object') return fallback;
+        return {
+          links: Array.isArray(m.links) ? m.links.filter(isValidLinkObj) : [],
+          tasks: Array.isArray(m.tasks) ? m.tasks.filter(function (t) { return t && typeof t.text === 'string'; }) : [],
+          scratchpad: typeof m.scratchpad === 'string' ? m.scratchpad : '',
+          snippets: Array.isArray(m.snippets) ? m.snippets.filter(function (s) { return s && typeof s.title === 'string'; }) : [],
+          sessionsCompleted: Number.isFinite(m.sessionsCompleted) ? m.sessionsCompleted : 0
+        };
+      }
+
+      function isValidLinkObj(l) {
+        return l && typeof l.title === 'string' && isSafeHttpUrl(l.url);
+      }
+
+      function isSafeHttpUrl(url) {
+        try {
+          const u = new URL(String(url));
+          return u.protocol === 'https:' || u.protocol === 'http:';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SYNC_KEY);
+          if (!raw) return { url: '', token: '', autoSync: false, lastSyncedAt: null };
+          const p = JSON.parse(raw);
+          return {
+            url: typeof p.url === 'string' ? p.url : '',
+            token: typeof p.token === 'string' ? p.token : '',
+            autoSync: Boolean(p.autoSync),
+            lastSyncedAt: p.lastSyncedAt || null
+          };
+        } catch (e) {
+          return { url: '', token: '', autoSync: false, lastSyncedAt: null };
+        }
+      }
+
+      function saveSyncConfig() {
+        try {
+          localStorage.setItem(STORAGE_SYNC_KEY, JSON.stringify(syncConfig));
+        } catch (e) { /* ignore quota */ }
+      }
+
+      function loadUiPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_UI_KEY);
+          if (!raw) return { mode: 'work', theme: 'light', privacy: false };
+          return JSON.parse(raw);
+        } catch (e) {
+          return { mode: 'work', theme: 'light', privacy: false };
+        }
+      }
+
+      function saveUiPrefs() {
+        try {
+          localStorage.setItem(STORAGE_UI_KEY, JSON.stringify(uiPrefs));
+        } catch (e) { /* ignore */ }
+      }
+
+      function saveState(triggerAutoSync) {
+        state.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('Local storage save failed.');
+        }
+        if (triggerAutoSync !== false && syncConfig.autoSync && syncConfig.url && syncConfig.token) {
+          scheduleAutoSync();
+        }
+      }
+
+      function scheduleAutoSync() {
+        if (autoSyncTimer) clearTimeout(autoSyncTimer);
+        updateSyncIndicator('warn', 'Pending sync…');
+        autoSyncTimer = setTimeout(function () {
+          autoSyncTimer = null;
+          pushToDrive(true);
+        }, 2500);
+      }
+
+      function activeModeData() {
+        return state.modes[currentMode];
+      }
+
+      function uid(prefix) {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      /* =======================================================================
+         DOM REFERENCES
+         ======================================================================= */
+      const el = {
+        html: document.documentElement,
+        modeBadge: document.getElementById('modeBadge'),
+        clockSubtitle: document.getElementById('clockSubtitle'),
+        modeWorkBtn: document.getElementById('modeWorkBtn'),
+        modeHomeBtn: document.getElementById('modeHomeBtn'),
+        openSyncBtn: document.getElementById('openSyncBtn'),
+        syncDot: document.getElementById('syncDot'),
+        syncBtnLabel: document.getElementById('syncBtnLabel'),
+        privacyBtn: document.getElementById('privacyBtn'),
+        themeBtn: document.getElementById('themeBtn'),
+
+        // Console
+        consoleFeed: document.getElementById('consoleFeed'),
+        clearConsoleBtn: document.getElementById('clearConsoleBtn'),
+        cmdForm: document.getElementById('cmdForm'),
+        cmdInput: document.getElementById('cmdInput'),
+        cmdCalcPreview: document.getElementById('cmdCalcPreview'),
+        quickChips: document.getElementById('quickChips'),
+
+        // Links
+        linksCardTitle: document.getElementById('linksCardTitle'),
+        linksCountMeta: document.getElementById('linksCountMeta'),
+        routineTitle: document.getElementById('routineTitle'),
+        routineSub: document.getElementById('routineSub'),
+        runRoutineBtn: document.getElementById('runRoutineBtn'),
+        toggleAddLinkBtn: document.getElementById('toggleAddLinkBtn'),
+        linkForm: document.getElementById('linkForm'),
+        linkEditId: document.getElementById('linkEditId'),
+        linkTitleInput: document.getElementById('linkTitleInput'),
+        linkCategoryInput: document.getElementById('linkCategoryInput'),
+        linkUrlInput: document.getElementById('linkUrlInput'),
+        linkRoutineCheck: document.getElementById('linkRoutineCheck'),
+        cancelLinkBtn: document.getElementById('cancelLinkBtn'),
+        linksList: document.getElementById('linksList'),
+
+        // Timer
+        timerRing: document.getElementById('timerRing'),
+        timerDigits: document.getElementById('timerDigits'),
+        timerPhaseLabel: document.getElementById('timerPhaseLabel'),
+        timerSessionsMeta: document.getElementById('timerSessionsMeta'),
+        timerSoundBtn: document.getElementById('timerSoundBtn'),
+        timerPresets: document.getElementById('timerPresets'),
+        timerCustomMin: document.getElementById('timerCustomMin'),
+        timerSetCustomBtn: document.getElementById('timerSetCustomBtn'),
+        timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
+        timerResetBtn: document.getElementById('timerResetBtn'),
+
+        // Workbench Tabs
+        tabBtns: document.querySelectorAll('.tab-btn'),
+        tasksTabCount: document.getElementById('tasksTabCount'),
+        snippetsTabCount: document.getElementById('snippetsTabCount'),
+
+        // Tasks
+        taskForm: document.getElementById('taskForm'),
+        taskInput: document.getElementById('taskInput'),
+        taskPrioSelect: document.getElementById('taskPrioSelect'),
+        taskProgressFill: document.getElementById('taskProgressFill'),
+        taskFilterPills: document.getElementById('taskFilterPills'),
+        clearDoneTasksBtn: document.getElementById('clearDoneTasksBtn'),
+        taskList: document.getElementById('taskList'),
+
+        // Scratchpad
+        scratchpadArea: document.getElementById('scratchpadArea'),
+        scratchpadStats: document.getElementById('scratchpadStats'),
+        padTimestampBtn: document.getElementById('padTimestampBtn'),
+        padCopyBtn: document.getElementById('padCopyBtn'),
+        padDownloadBtn: document.getElementById('padDownloadBtn'),
+        padClearBtn: document.getElementById('padClearBtn'),
+
+        // Snippets
+        snippetSearchInput: document.getElementById('snippetSearchInput'),
+        toggleAddSnippetBtn: document.getElementById('toggleAddSnippetBtn'),
+        snippetForm: document.getElementById('snippetForm'),
+        snippetEditId: document.getElementById('snippetEditId'),
+        snippetTitleInput: document.getElementById('snippetTitleInput'),
+        snippetTagInput: document.getElementById('snippetTagInput'),
+        snippetBodyInput: document.getElementById('snippetBodyInput'),
+        cancelSnippetBtn: document.getElementById('cancelSnippetBtn'),
+        snippetList: document.getElementById('snippetList'),
+
+        // Calculator
+        calcInput: document.getElementById('calcInput'),
+        calcResult: document.getElementById('calcResult'),
+        calcEvalBtn: document.getElementById('calcEvalBtn'),
+        calcCopyBtn: document.getElementById('calcCopyBtn'),
+        calcClearBtn: document.getElementById('calcClearBtn'),
+        calcFnBar: document.getElementById('calcFnBar'),
+        calcHistory: document.getElementById('calcHistory'),
+
+        // Sync Modal
+        syncModalBackdrop: document.getElementById('syncModalBackdrop'),
+        closeSyncModalBtn: document.getElementById('closeSyncModalBtn'),
+        syncUrlInput: document.getElementById('syncUrlInput'),
+        syncTokenInput: document.getElementById('syncTokenInput'),
+        autoSyncCheck: document.getElementById('autoSyncCheck'),
+        saveSyncConfigBtn: document.getElementById('saveSyncConfigBtn'),
+        testSyncBtn: document.getElementById('testSyncBtn'),
+        pullSyncBtn: document.getElementById('pullSyncBtn'),
+        pushSyncBtn: document.getElementById('pushSyncBtn'),
+        syncStatusBox: document.getElementById('syncStatusBox'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonFile: document.getElementById('importJsonFile'),
+        copyGasBtn: document.getElementById('copyGasBtn'),
+        gasPreview: document.getElementById('gasPreview'),
+
+        toastStack: document.getElementById('toastStack')
+      };
+
+      /* =======================================================================
+         HELPERS (TOAST, CLIPBOARD, TIME)
+         ======================================================================= */
+      function showToast(message) {
+        const node = document.createElement('div');
+        node.className = 'toast';
+        node.textContent = message;
+        el.toastStack.appendChild(node);
+        requestAnimationFrame(function () { node.classList.add('show'); });
+        setTimeout(function () {
+          node.classList.remove('show');
+          setTimeout(function () { node.remove(); }, 220);
+        }, 2300);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast((label || 'Text') + ' copied to clipboard.');
+          }).catch(function () {
+            fallbackCopy(text, label);
+          });
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast((label || 'Text') + ' copied to clipboard.');
+        } catch (e) {
+          showToast('Copy failed.');
+        }
+        ta.remove();
+      }
+
+      function formatTimeNow() {
+        const d = new Date();
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function updateClock() {
+        const d = new Date();
+        const dateStr = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+        const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const syncTag = syncConfig.url && syncConfig.token ? 'Drive sync ready' : 'Local workspace';
+        el.clockSubtitle.textContent = dateStr + ' \u00b7 ' + timeStr + ' \u00b7 ' + syncTag;
+      }
+
+      function getHostname(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./, '');
+        } catch (e) {
+          return url;
+        }
+      }
+
+      function getMonogram(title) {
+        const parts = String(title || '?').trim().split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return String(title || '?').trim().slice(0, 2).toUpperCase();
+      }
+
+      /* =======================================================================
+         MODE, THEME & PRIVACY
+         ======================================================================= */
+      function setMode(mode) {
+        currentMode = mode === 'home' ? 'home' : 'work';
+        el.html.setAttribute('data-mode', currentMode);
+        uiPrefs.mode = currentMode;
+        saveUiPrefs();
+
+        el.modeBadge.textContent = currentMode === 'work' ? 'Work' : 'Home';
+        el.modeWorkBtn.classList.toggle('active', currentMode === 'work');
+        el.modeWorkBtn.setAttribute('aria-selected', String(currentMode === 'work'));
+        el.modeHomeBtn.classList.toggle('active', currentMode === 'home');
+        el.modeHomeBtn.setAttribute('aria-selected', String(currentMode === 'home'));
+
+        closeLinkForm();
+        closeSnippetForm();
+        renderAll();
+      }
+
+      function setTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        el.html.setAttribute('data-theme', next);
+        uiPrefs.theme = next;
+        state.settings.theme = next;
+        saveUiPrefs();
+      }
+
+      function toggleTheme() {
+        const cur = el.html.getAttribute('data-theme');
+        setTheme(cur === 'dark' ? 'light' : 'dark');
+      }
+
+      function setPrivacy(enabled) {
+        uiPrefs.privacy = Boolean(enabled);
+        document.body.classList.toggle('privacy-blur', uiPrefs.privacy);
+        el.privacyBtn.classList.toggle('btn-soft', uiPrefs.privacy);
+        saveUiPrefs();
+      }
+
+      /* =======================================================================
+         CONSOLE LOGGING & COMMAND EXECUTION
+         ======================================================================= */
+      function addConsoleMessage(role, text, options) {
+        const opts = options || {};
+        const wrap = document.createElement('div');
+        wrap.className = 'msg ' + role;
+
+        const head = document.createElement('div');
+        head.className = 'msg-head';
+        const who = document.createElement('span');
+        who.textContent = role === 'user' ? 'you (' + currentMode + ')' : (role === 'error' ? 'error' : 'assistant');
+        const stamp = document.createElement('span');
+        stamp.textContent = formatTimeNow();
+        head.appendChild(who);
+        head.appendChild(stamp);
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.textContent = text;
+
+        if (opts.pre) {
+          const pre = document.createElement('pre');
+          pre.className = 'msg-pre';
+          pre.textContent = opts.pre;
+          bubble.appendChild(pre);
+        }
+
+        if (opts.copyValue !== undefined) {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-sm';
+          btn.textContent = 'Copy ' + opts.copyValue;
+          btn.addEventListener('click', function () {
+            copyText(String(opts.copyValue), 'Result');
+          });
+          actions.appendChild(btn);
+          bubble.appendChild(actions);
+        }
+
+        if (Array.isArray(opts.links) && opts.links.length > 0) {
+          const actions = document.createElement('div');
+          actions.className = 'msg-actions';
+          opts.links.forEach(function (item) {
+            if (!isSafeHttpUrl(item.url)) return;
+            const a = document.createElement('a');
+            a.className = 'msg-link-chip';
+            a.href = item.url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = 'Open ' + item.title;
+            actions.appendChild(a);
+          });
+          bubble.appendChild(actions);
+        }
+
+        wrap.appendChild(head);
+        wrap.appendChild(bubble);
+        el.consoleFeed.appendChild(wrap);
+        el.consoleFeed.scrollTop = el.consoleFeed.scrollHeight;
+      }
+
+      function runStartRoutine(targetMode) {
+        const mode = targetMode || currentMode;
+        if (mode !== currentMode) setMode(mode);
+        const routineLinks = state.modes[mode].links.filter(function (l) {
+          return l.startRoutine && isSafeHttpUrl(l.url);
+        });
+
+        const label = mode === 'work' ? 'Work Start' : 'Home Start';
+        if (routineLinks.length === 0) {
+          addConsoleMessage(
+            'assistant',
+            'No ' + label + ' links configured yet. Connect Google Drive Sync or import pa-data.json from your PA folder, or click "+ Add Link".'
+          );
+          return;
+        }
+
+        const opened = [];
+        const blocked = [];
+        routineLinks.forEach(function (link) {
+          const win = window.open(link.url, '_blank', 'noopener,noreferrer');
+          if (win) {
+            opened.push(link);
+          } else {
+            blocked.push(link);
+          }
+        });
+
+        if (blocked.length === 0) {
+          addConsoleMessage(
+            'assistant',
+            'Launched ' + opened.length + ' ' + label + ' link' + (opened.length === 1 ? '' : 's') + '.',
+            { links: opened }
+          );
+        } else {
+          addConsoleMessage(
+            'assistant',
+            'Opened ' + opened.length + '/' + routineLinks.length + ' ' + label + ' links. Your browser blocked ' +
+            blocked.length + ' pop-up tab' + (blocked.length === 1 ? '' : 's') +
+            ' — allow pop-ups for this site once, or click the blocked links below:',
+            { links: blocked }
+          );
+        }
+      }
+
+      function executeCommand(rawInput) {
+        const raw = String(rawInput || '').trim();
+        if (!raw) return;
+
+        cmdHistory.unshift(raw);
+        if (cmdHistory.length > 50) cmdHistory.pop();
+        cmdHistoryIdx = -1;
+
+        addConsoleMessage('user', raw);
+
+        const lower = raw.toLowerCase();
+
+        // 1. Start routines
+        if (lower === 'work start' || lower === 'start work' || lower === 'open work') {
+          runStartRoutine('work');
+          return;
+        }
+        if (lower === 'home start' || lower === 'start home' || lower === 'open home') {
+          runStartRoutine('home');
+          return;
+        }
+        if (lower === 'start') {
+          runStartRoutine(currentMode);
+          return;
+        }
+
+        // 2. Mode switching
+        if (lower === 'mode work' || lower === 'work') {
+          setMode('work');
+          addConsoleMessage('assistant', 'Switched to Work mode.');
+          return;
+        }
+        if (lower === 'mode home' || lower === 'home') {
+          setMode('home');
+          addConsoleMessage('assistant', 'Switched to Home mode.');
+          return;
+        }
+
+        // 3. Open single link by query
+        if (lower.startsWith('open ')) {
+          const q = raw.slice(5).trim().toLowerCase();
+          const allLinks = activeModeData().links;
+          const matches = allLinks.filter(function (l) {
+            return l.title.toLowerCase().indexOf(q) !== -1 ||
+              l.url.toLowerCase().indexOf(q) !== -1 ||
+              (l.category && l.category.toLowerCase().indexOf(q) !== -1);
+          });
+          if (matches.length === 0) {
+            addConsoleMessage('error', 'No saved ' + currentMode + ' link matched "' + q + '".');
+            return;
+          }
+          const target = matches[0];
+          const win = window.open(target.url, '_blank', 'noopener,noreferrer');
+          addConsoleMessage(
+            'assistant',
+            win ? ('Opened ' + target.title + '.') : ('Pop-up blocked for ' + target.title + '. Click below:'),
+            { links: [target] }
+          );
+          return;
+        }
+
+        // 4. Inline calculator (= expr, calc expr, or auto-detected math)
+        if (lower.startsWith('calc ') || raw.startsWith('=') || SafeCalc.looksLikeMath(raw)) {
+          const expr = lower.startsWith('calc ') ? raw.slice(5).trim() : raw.replace(/^=\s*/, '');
+          try {
+            const val = SafeCalc.evaluate(expr, lastCalcAns);
+            const formatted = SafeCalc.formatResult(val);
+            lastCalcAns = val;
+            pushCalcHistory(expr, formatted);
+            addConsoleMessage('assistant', expr + ' = ' + formatted, { copyValue: formatted });
+          } catch (err) {
+            addConsoleMessage('error', 'Calc error: ' + err.message);
+          }
+          return;
+        }
+
+        // 5. Focus Timer commands
+        if (lower === 'timer' || lower.startsWith('timer ') || lower === 'break' || lower.startsWith('break ')) {
+          const parts = lower.split(/\s+/);
+          if (parts[0] === 'break') {
+            const mins = Number(parts[1]) || 5;
+            setTimerMinutes(mins, 'Break');
+            startTimer();
+            addConsoleMessage('assistant', 'Started ' + mins + '-minute break timer.');
+            return;
+          }
+          const arg = parts[1];
+          if (!arg || arg === 'start') {
+            const custom = Number(parts[2]);
+            if (custom > 0 && custom <= 180) setTimerMinutes(custom, 'Focus');
+            startTimer();
+            addConsoleMessage('assistant', 'Timer running (' + formatTimerDigits(timerRemainingSec) + ').');
+            return;
+          }
+          if (arg === 'pause' || arg === 'stop') {
+            pauseTimer();
+            addConsoleMessage('assistant', 'Timer paused at ' + formatTimerDigits(timerRemainingSec) + '.');
+            return;
+          }
+          if (arg === 'reset') {
+            resetTimer();
+            addConsoleMessage('assistant', 'Timer reset to ' + formatTimerDigits(timerRemainingSec) + '.');
+            return;
+          }
+          const numMin = Number(arg);
+          if (numMin > 0 && numMin <= 180) {
+            setTimerMinutes(numMin, 'Focus');
+            startTimer();
+            addConsoleMessage('assistant', 'Started ' + numMin + '-minute focus timer.');
+            return;
+          }
+          addConsoleMessage('error', 'Usage: timer <minutes> | timer start | timer pause | timer reset | break [min]');
+          return;
+        }
+
+        // 6. Task commands
+        if (lower.startsWith('task ') || lower.startsWith('add ')) {
+          let body = raw.slice(raw.indexOf(' ') + 1).trim();
+          let prio = 'med';
+          if (/\s!high\b/i.test(body)) { prio = 'high'; body = body.replace(/\s!high\b/i, '').trim(); }
+          else if (/\s!low\b/i.test(body)) { prio = 'low'; body = body.replace(/\s!low\b/i, '').trim(); }
+          else if (/\s!med\b/i.test(body)) { prio = 'med'; body = body.replace(/\s!med\b/i, '').trim(); }
+          if (!body) {
+            addConsoleMessage('error', 'Provide task text, e.g.: task Review logs !high');
+            return;
+          }
+          addTask(body, prio);
+          setActiveTab('tasks');
+          addConsoleMessage('assistant', 'Added ' + currentMode + ' task [' + prio + ']: ' + body);
+          return;
+        }
+
+        if (lower === 'tasks') {
+          const tasks = activeModeData().tasks;
+          if (!tasks.length) {
+            addConsoleMessage('assistant', 'No tasks in ' + currentMode + ' mode.');
+            return;
+          }
+          const lines = tasks.map(function (t, idx) {
+            return (idx + 1) + '. [' + (t.done ? 'x' : ' ') + '] (' + t.priority + ') ' + t.text;
+          }).join('\n');
+          addConsoleMessage('assistant', currentMode.toUpperCase() + ' tasks:', { pre: lines });
+          return;
+        }
+
+        if (lower.startsWith('done ')) {
+          const arg = raw.slice(5).trim();
+          const tasks = activeModeData().tasks;
+          const idx = Number(arg);
+          let target = null;
+          if (Number.isInteger(idx) && idx >= 1 && idx <= tasks.length) {
+            target = tasks[idx - 1];
+          } else {
+            target = tasks.find(function (t) { return !t.done && t.text.toLowerCase().indexOf(arg.toLowerCase()) !== -1; });
+          }
+          if (!target) {
+            addConsoleMessage('error', 'Could not find task matching "' + arg + '". Run "tasks" to list indexes.');
+            return;
+          }
+          target.done = true;
+          saveState();
+          renderTasks();
+          addConsoleMessage('assistant', 'Completed task: ' + target.text);
+          return;
+        }
+
+        // 7. Scratchpad note append
+        if (lower.startsWith('note ')) {
+          const noteText = raw.slice(5).trim();
+          if (!noteText) return;
+          const modeObj = activeModeData();
+          const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const prefix = modeObj.scratchpad && !modeObj.scratchpad.endsWith('\n') ? '\n' : '';
+          modeObj.scratchpad = (modeObj.scratchpad || '') + prefix + '- [' + stamp + '] ' + noteText + '\n';
+          saveState();
+          renderScratchpad();
+          setActiveTab('scratchpad');
+          addConsoleMessage('assistant', 'Appended note to ' + currentMode + ' scratchpad.');
+          return;
+        }
+
+        // 8. Snippet copy
+        if (lower.startsWith('snip ') || lower.startsWith('copy ')) {
+          const q = raw.slice(5).trim().toLowerCase();
+          const snips = activeModeData().snippets;
+          const match = snips.find(function (s) {
+            return s.title.toLowerCase().indexOf(q) !== -1 ||
+              (s.tag && s.tag.toLowerCase().indexOf(q) !== -1) ||
+              s.body.toLowerCase().indexOf(q) !== -1;
+          });
+          if (!match) {
+            addConsoleMessage('error', 'No snippet matched "' + q + '".');
+            return;
+          }
+          copyText(match.body, 'Snippet "' + match.title + '"');
+          addConsoleMessage('assistant', 'Copied snippet "' + match.title + '":', { pre: match.body });
+          return;
+        }
+
+        // 9. Sync / Export / Utility commands
+        if (lower === 'sync') {
+          if (!syncConfig.url || !syncConfig.token) {
+            openSyncModal();
+            addConsoleMessage('assistant', 'Opened Drive Sync settings. Paste your Apps Script URL and Sync Token first.');
+            return;
+          }
+          smartSyncDrive();
+          return;
+        }
+        if (lower === 'pull') {
+          pullFromDrive(false);
+          return;
+        }
+        if (lower === 'push') {
+          pushToDrive(false);
+          return;
+        }
+        if (lower === 'export') {
+          exportDataJson();
+          addConsoleMessage('assistant', 'Exported pa-data.json.');
+          return;
+        }
+        if (lower === 'privacy' || lower === 'lock') {
+          setPrivacy(!uiPrefs.privacy);
+          addConsoleMessage('assistant', 'Privacy blur ' + (uiPrefs.privacy ? 'enabled.' : 'disabled.'));
+          return;
+        }
+        if (lower === 'theme') {
+          toggleTheme();
+          addConsoleMessage('assistant', 'Switched to ' + el.html.getAttribute('data-theme') + ' theme.');
+          return;
+        }
+        if (lower === 'clear') {
+          el.consoleFeed.textContent = '';
+          return;
+        }
+        if (lower === 'help' || lower === '?') {
+          const helpText = [
+            'ROUTINES & LINKS',
+            '  work start | home start | start   Launch routine links',
+            '  open <name>                       Open matching saved link',
+            '  mode work | mode home             Switch workspace mode',
+            '',
+            'CALCULATOR (CSP-SAFE)',
+            '  = (1250 * 18%) + sqrt(144)        Inline math evaluation',
+            '  calc 2^10 + pi                    Supports ans, sin, log, min/max',
+            '',
+            'FOCUS TIMER',
+            '  timer 25 | break 5                Start countdown (minutes)',
+            '  timer pause | timer reset         Control running timer',
+            '',
+            'TASKS, NOTES & SNIPPETS',
+            '  task <text> [!high|!med|!low]     Add task to active mode',
+            '  tasks | done <n|text>             List or complete tasks',
+            '  note <text>                       Append timestamped scratchpad note',
+            '  snip <query>                      Copy matching snippet',
+            '',
+            'SYNC & SYSTEM',
+            '  sync | pull | push | export       Google Drive PA sync & JSON backup',
+            '  privacy | theme | clear           Toggle privacy blur, theme, console'
+          ].join('\n');
+          addConsoleMessage('assistant', 'Available commands:', { pre: helpText });
+          return;
+        }
+
+        addConsoleMessage('error', 'Unknown command "' + raw + '". Type "help" for available commands or "= 2+2" to calculate.');
+      }
+
+      function renderQuickChips() {
+        el.quickChips.textContent = '';
+        const chips = currentMode === 'work'
+          ? ['work start', 'timer 25', 'tasks', '= 1250*18%', 'sync', 'help']
+          : ['home start', 'timer 25', 'tasks', '= 2^10', 'sync', 'help'];
+
+        chips.forEach(function (cmd) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = cmd;
+          b.addEventListener('click', function () {
+            executeCommand(cmd);
+          });
+          el.quickChips.appendChild(b);
+        });
+      }
+
+      /* =======================================================================
+         LINKS & START ROUTINE RENDERING
+         ======================================================================= */
+      function renderLinks() {
+        const modeObj = activeModeData();
+        const links = modeObj.links;
+        const routineCount = links.filter(function (l) { return l.startRoutine; }).length;
+        const modeTitle = currentMode === 'work' ? 'Work' : 'Home';
+
+        el.linksCardTitle.textContent = modeTitle + ' Launcher';
+        el.linksCountMeta.textContent = links.length + (links.length === 1 ? ' link' : ' links');
+        el.routineTitle.textContent = modeTitle + ' Start Routine';
+        el.routineSub.textContent = routineCount > 0
+          ? routineCount + ' pinned link' + (routineCount === 1 ? '' : 's') + ' ready via "' + currentMode + ' start".'
+          : 'Pin links to launch them all at once via "' + currentMode + ' start".';
+        el.runRoutineBtn.textContent = 'Run ' + modeTitle + ' Start (' + routineCount + ')';
+
+        el.linksList.textContent = '';
+
+        if (links.length === 0) {
+          const box = document.createElement('div');
+          box.className = 'empty-state';
+          const strong = document.createElement('strong');
+          strong.textContent = currentMode === 'work'
+            ? 'Private Work links stay out of public HTML'
+            : 'No Home links yet';
+          const p = document.createElement('p');
+          p.textContent = currentMode === 'work'
+            ? 'Connect your Google Drive Apps Script sync or import pa-data.json from your private "PA" Drive folder to load your Work Start links.'
+            : 'Add quick links for your Home Start routine or sync from Google Drive.';
+          const actions = document.createElement('div');
+          actions.className = 'empty-actions';
+
+          const syncBtn = document.createElement('button');
+          syncBtn.type = 'button';
+          syncBtn.className = 'btn btn-primary btn-sm';
+          syncBtn.textContent = 'Connect Drive Sync';
+          syncBtn.addEventListener('click', openSyncModal);
+
+          const impBtn = document.createElement('button');
+          impBtn.type = 'button';
+          impBtn.className = 'btn btn-sm';
+          impBtn.textContent = 'Import pa-data.json';
+          impBtn.addEventListener('click', function () { el.importJsonFile.click(); });
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn btn-ghost btn-sm';
+          addBtn.textContent = '+ Add Link';
+          addBtn.addEventListener('click', function () { openLinkForm(null); });
+
+          actions.appendChild(syncBtn);
+          actions.appendChild(impBtn);
+          actions.appendChild(addBtn);
+          box.appendChild(strong);
+          box.appendChild(p);
+          box.appendChild(actions);
+          el.linksList.appendChild(box);
+          return;
+        }
+
+        links.forEach(function (link, idx) {
+          const row = document.createElement('div');
+          row.className = 'link-row';
+
+          const anchor = document.createElement('a');
+          anchor.className = 'link-main';
+          anchor.href = isSafeHttpUrl(link.url) ? link.url : '#';
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+
+          const mono = document.createElement('div');
+          mono.className = 'link-monogram';
+          mono.textContent = getMonogram(link.title);
+
+          const meta = document.createElement('div');
+          meta.className = 'link-meta';
+
+          const nameLine = document.createElement('div');
+          nameLine.className = 'link-name';
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = link.title;
+          nameLine.appendChild(titleSpan);
+
+          if (link.category) {
+            const cat = document.createElement('span');
+            cat.className = 'tag-pill';
+            cat.textContent = link.category;
+            nameLine.appendChild(cat);
+          }
+
+          if (link.startRoutine) {
+            const badge = document.createElement('span');
+            badge.className = 'tag-pill routine';
+            badge.textContent = 'Start';
+            nameLine.appendChild(badge);
+          }
+
+          const host = document.createElement('span');
+          host.className = 'link-host';
+          host.textContent = getHostname(link.url);
+
+          meta.appendChild(nameLine);
+          meta.appendChild(host);
+          anchor.appendChild(mono);
+          anchor.appendChild(meta);
+
+          const controls = document.createElement('div');
+          controls.className = 'link-controls';
+
+          const pinBtn = document.createElement('button');
+          pinBtn.type = 'button';
+          pinBtn.className = 'btn btn-ghost btn-sm';
+          pinBtn.title = link.startRoutine ? 'Remove from Start Routine' : 'Include in Start Routine';
+          pinBtn.textContent = link.startRoutine ? '★' : '☆';
+          pinBtn.addEventListener('click', function () {
+            link.startRoutine = !link.startRoutine;
+            saveState();
+            renderLinks();
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-ghost btn-sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', function () {
+            openLinkForm(link);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-ghost btn-sm';
+          delBtn.title = 'Delete link';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function () {
+            modeObj.links.splice(idx, 1);
+            saveState();
+            renderLinks();
+            showToast('Link removed.');
+          });
+
+          controls.appendChild(pinBtn);
+          controls.appendChild(editBtn);
+          controls.appendChild(delBtn);
+
+          row.appendChild(anchor);
+          row.appendChild(controls);
+          el.linksList.appendChild(row);
+        });
+      }
+
+      function openLinkForm(link) {
+        el.linkForm.classList.add('open');
+        if (link) {
+          el.linkEditId.value = link.id;
+          el.linkTitleInput.value = link.title;
+          el.linkCategoryInput.value = link.category || '';
+          el.linkUrlInput.value = link.url;
+          el.linkRoutineCheck.checked = Boolean(link.startRoutine);
+        } else {
+          el.linkEditId.value = '';
+          el.linkTitleInput.value = '';
+          el.linkCategoryInput.value = '';
+          el.linkUrlInput.value = '';
+          el.linkRoutineCheck.checked = true;
+        }
+        el.linkTitleInput.focus();
+      }
+
+      function closeLinkForm() {
+        el.linkForm.classList.remove('open');
+        el.linkForm.reset();
+        el.linkEditId.value = '';
+      }
+
+      /* =======================================================================
+         FOCUS TIMER
+         ======================================================================= */
+      function formatTimerDigits(totalSeconds) {
+        const clamped = Math.max(0, Math.floor(totalSeconds));
+        const m = Math.floor(clamped / 60);
+        const s = clamped % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function renderTimer() {
+        el.timerDigits.textContent = formatTimerDigits(timerRemainingSec);
+        el.timerPhaseLabel.textContent = timerPhase;
+        el.timerStartPauseBtn.textContent = timerRunning ? 'Pause' : 'Start';
+        const sessions = activeModeData().sessionsCompleted || 0;
+        el.timerSessionsMeta.textContent = sessions + (sessions === 1 ? ' session' : ' sessions');
+
+        const frac = timerTotalSec > 0 ? (timerRemainingSec / timerTotalSec) : 0;
+        el.timerRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+        el.timerRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
+
+        const soundOn = state.settings.pomodoro.sound !== false;
+        el.timerSoundBtn.textContent = 'Sound: ' + (soundOn ? 'On' : 'Off');
+
+        document.title = timerRunning
+          ? '[' + formatTimerDigits(timerRemainingSec) + '] Portable Assistant'
+          : 'Portable Assistant';
+      }
+
+      function setTimerMinutes(minutes, label) {
+        pauseTimer();
+        timerTotalSec = Math.max(1, Math.min(180, Math.round(minutes))) * 60;
+        timerRemainingSec = timerTotalSec;
+        if (label) timerPhase = label;
+        el.timerPresets.querySelectorAll('.preset-btn').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.dataset.min) === Math.round(minutes));
+        });
+        renderTimer();
+      }
+
+      function startTimer() {
+        if (timerRunning) return;
+        if (timerRemainingSec <= 0) timerRemainingSec = timerTotalSec;
+        timerRunning = true;
+        renderTimer();
+        timerIntervalId = setInterval(function () {
+          timerRemainingSec--;
+          if (timerRemainingSec <= 0) {
+            timerRemainingSec = 0;
+            pauseTimer();
+            onTimerComplete();
+          } else {
+            renderTimer();
+          }
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        timerRunning = false;
+        if (timerIntervalId) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+        renderTimer();
+      }
+
+      function resetTimer() {
+        pauseTimer();
+        timerRemainingSec = timerTotalSec;
+        renderTimer();
+      }
+
+      function onTimerComplete() {
+        if (timerPhase !== 'Break' && timerPhase !== 'Long') {
+          activeModeData().sessionsCompleted = (activeModeData().sessionsCompleted || 0) + 1;
+          saveState();
+        }
+        renderTimer();
+        playChime();
+        showToast(timerPhase + ' timer finished!');
+        addConsoleMessage('assistant', timerPhase + ' timer completed.');
+      }
+
+      function playChime() {
+        if (state.settings.pomodoro.sound === false) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach(function (freq, idx) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.45);
+          });
+        } catch (e) { /* AudioContext blocked until interaction */ }
+      }
+
+      /* =======================================================================
+         WORKBENCH: TASKS
+         ======================================================================= */
+      function addTask(text, priority) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        activeModeData().tasks.unshift({
+          id: uid('t'),
+          text: clean,
+          done: false,
+          priority: priority || 'med',
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        renderTasks();
+      }
+
+      function renderTasks() {
+        const tasks = activeModeData().tasks;
+        const doneCount = tasks.filter(function (t) { return t.done; }).length;
+        const activeCount = tasks.length - doneCount;
+        el.tasksTabCount.textContent = String(activeCount);
+        const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+        el.taskProgressFill.style.width = pct + '%';
+
+        const filtered = tasks.filter(function (t) {
+          if (taskFilter === 'active') return !t.done;
+          if (taskFilter === 'done') return t.done;
+          return true;
+        });
+
+        el.taskList.textContent = '';
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'card-meta';
+          empty.style.padding = '12px 4px';
+          empty.textContent = tasks.length === 0
+            ? 'No tasks yet in ' + currentMode + ' mode. Add one above or via "task <text>".'
+            : 'No tasks match the "' + taskFilter + '" filter.';
+          el.taskList.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (task) {
+          const row = document.createElement('div');
+          row.className = 'task-item' + (task.done ? ' done' : '');
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'task-check';
+          cb.checked = Boolean(task.done);
+          cb.addEventListener('change', function () {
+            task.done = cb.checked;
+            saveState();
+            renderTasks();
+          });
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'task-text';
+          textSpan.textContent = task.text;
+
+          const prio = document.createElement('span');
+          const p = task.priority === 'high' ? 'high' : (task.priority === 'low' ? 'low' : 'med');
+          prio.className = 'prio-badge prio-' + p;
+          prio.textContent = p;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn btn-ghost btn-sm';
+          del.title = 'Delete task';
+          del.textContent = '×';
+          del.addEventListener('click', function () {
+            const list = activeModeData().tasks;
+            const idx = list.indexOf(task);
+            if (idx !== -1) list.splice(idx, 1);
+            saveState();
+            renderTasks();
+          });
+
+          row.appendChild(cb);
+          row.appendChild(textSpan);
+          row.appendChild(prio);
+          row.appendChild(del);
+          el.taskList.appendChild(row);
+        });
+      }
+
+      /* =======================================================================
+         WORKBENCH: SCRATCHPAD
+         ======================================================================= */
+      function renderScratchpad() {
+        const text = activeModeData().scratchpad || '';
+        if (el.scratchpadArea.value !== text) {
+          el.scratchpadArea.value = text;
+        }
+        updateScratchpadStats(text);
+      }
+
+      function updateScratchpadStats(text) {
+        const trimmed = text.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        el.scratchpadStats.textContent = words + (words === 1 ? ' word' : ' words') + ' \u00b7 ' + text.length + ' chars';
+      }
+
+      /* =======================================================================
+         WORKBENCH: SNIPPETS
+         ======================================================================= */
+      function renderSnippets() {
+        const snippets = activeModeData().snippets;
+        el.snippetsTabCount.textContent = String(snippets.length);
+        const q = el.snippetSearchInput.value.trim().toLowerCase();
+        const filtered = snippets.filter(function (s) {
+          if (!q) return true;
+          return s.title.toLowerCase().indexOf(q) !== -1 ||
+            (s.tag && s.tag.toLowerCase().indexOf(q) !== -1) ||
+            s.body.toLowerCase().indexOf(q) !== -1;
+        });
+
+        el.snippetList.textContent = '';
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'card-meta';
+          empty.style.padding = '12px 4px';
+          empty.textContent = snippets.length === 0
+            ? 'No snippets in ' + currentMode + ' mode yet.'
+            : 'No snippets match "' + q + '".';
+          el.snippetList.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(function (snip) {
+          const card = document.createElement('div');
+          card.className = 'snippet-card';
+
+          const head = document.createElement('div');
+          head.className = 'snippet-head';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'snippet-title';
+          const titleText = document.createElement('span');
+          titleText.textContent = snip.title;
+          titleWrap.appendChild(titleText);
+          if (snip.tag) {
+            const tag = document.createElement('span');
+            tag.className = 'tag-pill';
+            tag.textContent = snip.tag;
+            titleWrap.appendChild(tag);
+          }
+
+          const btns = document.createElement('div');
+          btns.className = 'btn-row';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'btn btn-soft btn-sm';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', function () {
+            copyText(snip.body, 'Snippet');
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-ghost btn-sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', function () {
+            openSnippetForm(snip);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-ghost btn-sm';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function () {
+            const list = activeModeData().snippets;
+            const idx = list.indexOf(snip);
+            if (idx !== -1) list.splice(idx, 1);
+            saveState();
+            renderSnippets();
+            showToast('Snippet deleted.');
+          });
+
+          btns.appendChild(copyBtn);
+          btns.appendChild(editBtn);
+          btns.appendChild(delBtn);
+
+          head.appendChild(titleWrap);
+          head.appendChild(btns);
+
+          const pre = document.createElement('pre');
+          pre.className = 'snippet-body';
+          pre.textContent = snip.body;
+
+          card.appendChild(head);
+          card.appendChild(pre);
+          el.snippetList.appendChild(card);
+        });
+      }
+
+      function openSnippetForm(snip) {
+        el.snippetForm.classList.add('open');
+        if (snip) {
+          el.snippetEditId.value = snip.id;
+          el.snippetTitleInput.value = snip.title;
+          el.snippetTagInput.value = snip.tag || '';
+          el.snippetBodyInput.value = snip.body;
+        } else {
+          el.snippetEditId.value = '';
+          el.snippetTitleInput.value = '';
+          el.snippetTagInput.value = '';
+          el.snippetBodyInput.value = '';
+        }
+        el.snippetTitleInput.focus();
+      }
+
+      function closeSnippetForm() {
+        el.snippetForm.classList.remove('open');
+        el.snippetForm.reset();
+        el.snippetEditId.value = '';
+      }
+
+      /* =======================================================================
+         WORKBENCH: CALCULATOR
+         ======================================================================= */
+      function updateCalcLive() {
+        const expr = el.calcInput.value.trim();
+        if (!expr) {
+          el.calcResult.classList.remove('error');
+          el.calcResult.textContent = SafeCalc.formatResult(lastCalcAns);
+          return;
+        }
+        try {
+          const val = SafeCalc.evaluate(expr, lastCalcAns);
+          el.calcResult.classList.remove('error');
+          el.calcResult.textContent = SafeCalc.formatResult(val);
+        } catch (err) {
+          el.calcResult.classList.add('error');
+          el.calcResult.textContent = err.message;
+        }
+      }
+
+      function commitCalcExpr() {
+        const expr = el.calcInput.value.trim();
+        if (!expr) return;
+        try {
+          const val = SafeCalc.evaluate(expr, lastCalcAns);
+          const formatted = SafeCalc.formatResult(val);
+          lastCalcAns = val;
+          el.calcResult.classList.remove('error');
+          el.calcResult.textContent = formatted;
+          pushCalcHistory(expr, formatted);
+        } catch (err) {
+          el.calcResult.classList.add('error');
+          el.calcResult.textContent = err.message;
+        }
+      }
+
+      function pushCalcHistory(expr, result) {
+        calcHistory.unshift({ expr: expr, result: result });
+        if (calcHistory.length > 20) calcHistory.pop();
+        renderCalcHistory();
+      }
+
+      function renderCalcHistory() {
+        el.calcHistory.textContent = '';
+        calcHistory.forEach(function (item) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'calc-hist-item';
+          const left = document.createElement('span');
+          left.textContent = item.expr;
+          const right = document.createElement('strong');
+          right.textContent = '= ' + item.result;
+          row.appendChild(left);
+          row.appendChild(right);
+          row.addEventListener('click', function () {
+            el.calcInput.value = item.expr;
+            updateCalcLive();
+            el.calcInput.focus();
+          });
+          el.calcHistory.appendChild(row);
+        });
+      }
+
+      /* =======================================================================
+         TABS
+         ======================================================================= */
+      function setActiveTab(tabName) {
+        currentTab = tabName;
+        el.tabBtns.forEach(function (btn) {
+          const isMatch = btn.dataset.tab === tabName;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-selected', String(isMatch));
+        });
+        ['tasks', 'scratchpad', 'snippets', 'calculator'].forEach(function (name) {
+          const panel = document.getElementById('panel-' + name);
+          if (panel) panel.classList.toggle('active', name === tabName);
+        });
+      }
+
+      /* =======================================================================
+         GOOGLE APPS SCRIPT DRIVE SYNC & JSON BACKUP
+         ======================================================================= */
+      function updateSyncIndicator(kind, text) {
+        el.syncDot.className = 'status-dot' + (kind ? ' ' + kind : '');
+        el.syncBtnLabel.textContent = text;
+      }
+
+      function setSyncStatusBox(kind, text) {
+        el.syncStatusBox.className = 'sync-status-box' + (kind ? ' ' + kind : '');
+        el.syncStatusBox.textContent = text;
+      }
+
+      function refreshSyncUi() {
+        el.syncUrlInput.value = syncConfig.url || '';
+        el.syncTokenInput.value = syncConfig.token || '';
+        el.autoSyncCheck.checked = Boolean(syncConfig.autoSync);
+        if (syncConfig.url && syncConfig.token) {
+          const stamp = syncConfig.lastSyncedAt
+            ? new Date(syncConfig.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : 'Ready';
+          updateSyncIndicator('ok', syncConfig.lastSyncedAt ? ('Synced ' + stamp) : 'Drive Ready');
+          setSyncStatusBox('ok', 'Connected to Apps Script. Last sync: ' + (syncConfig.lastSyncedAt || 'Never'));
+        } else {
+          updateSyncIndicator('', 'Drive Sync');
+          setSyncStatusBox('', 'Status: Local only (paste your Apps Script /exec URL and token to enable Drive sync)');
+        }
+        updateClock();
+      }
+
+      function openSyncModal() {
+        refreshSyncUi();
+        el.syncModalBackdrop.classList.add('open');
+      }
+
+      function closeSyncModal() {
+        el.syncModalBackdrop.classList.remove('open');
+      }
+
+      function isValidAppsScriptUrl(url) {
+        try {
+          const u = new URL(url);
+          return u.protocol === 'https:' && u.hostname === 'script.google.com';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function callAppsScript(action, payloadData) {
+        if (!syncConfig.url || !syncConfig.token) {
+          throw new Error('Configure Apps Script URL and Sync Token first.');
+        }
+        if (!isValidAppsScriptUrl(syncConfig.url)) {
+          throw new Error('URL must be an https://script.google.com/... Web App URL.');
+        }
+        const body = { action: action, token: syncConfig.token };
+        if (payloadData !== undefined) body.data = payloadData;
+
+        // Content-Type: text/plain avoids CORS preflight OPTIONS which Apps Script rejects
+        const resp = await fetch(syncConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status + ' from Apps Script.');
+        }
+        const json = await resp.json();
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) || 'Sync request failed.');
+        }
+        return json;
+      }
+
+      async function testDriveConnection() {
+        if (syncBusy) return;
+        syncBusy = true;
+        setSyncStatusBox('', 'Testing connection to Google Drive "PA" folder…');
+        try {
+          const res = await callAppsScript('ping');
+          const msg = 'Connected! Folder: "' + res.folderName + '" · pa-data.json: ' +
+            (res.fileExists ? ('Found (updated ' + res.lastUpdated + ')') : 'Will be created on first Push');
+          setSyncStatusBox('ok', msg);
+          updateSyncIndicator('ok', 'Drive Ready');
+          showToast('Google Drive sync connected.');
+        } catch (err) {
+          setSyncStatusBox('err', 'Error: ' + err.message);
+          updateSyncIndicator('err', 'Sync Error');
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      async function pullFromDrive(silent) {
+        if (syncBusy) return;
+        syncBusy = true;
+        updateSyncIndicator('warn', 'Pulling…');
+        setSyncStatusBox('', 'Pulling pa-data.json from Google Drive…');
+        try {
+          const res = await callAppsScript('load');
+          if (!res.exists || !res.data) {
+            setSyncStatusBox('', 'No pa-data.json found in Drive "PA" folder yet. Click Push to create it.');
+            updateSyncIndicator('ok', 'Drive Ready');
+            if (!silent) addConsoleMessage('assistant', 'Drive "PA" folder has no pa-data.json yet. Run "push" to save your local state.');
+            return;
+          }
+          state = normalizeState(res.data);
+          saveState(false);
+          syncConfig.lastSyncedAt = new Date().toISOString();
+          saveSyncConfig();
+          renderAll();
+          refreshSyncUi();
+          if (!silent) {
+            showToast('Pulled latest data from Google Drive.');
+            addConsoleMessage('assistant', 'Pulled private workspace from Google Drive PA/pa-data.json.');
+          }
+        } catch (err) {
+          setSyncStatusBox('err', 'Pull failed: ' + err.message);
+          updateSyncIndicator('err', 'Sync Error');
+          if (!silent) addConsoleMessage('error', 'Drive pull failed: ' + err.message);
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      async function pushToDrive(silent) {
+        if (syncBusy) return;
+        syncBusy = true;
+        updateSyncIndicator('warn', 'Pushing…');
+        setSyncStatusBox('', 'Saving pa-data.json to Google Drive…');
+        try {
+          const res = await callAppsScript('save', state);
+          state.updatedAt = res.savedAt || new Date().toISOString();
+          saveState(false);
+          syncConfig.lastSyncedAt = state.updatedAt;
+          saveSyncConfig();
+          refreshSyncUi();
+          if (!silent) {
+            showToast('Saved to Google Drive PA/pa-data.json.');
+            addConsoleMessage('assistant', 'Pushed workspace to Google Drive PA/pa-data.json.');
+          }
+        } catch (err) {
+          setSyncStatusBox('err', 'Push failed: ' + err.message);
+          updateSyncIndicator('err', 'Sync Error');
+          if (!silent) addConsoleMessage('error', 'Drive push failed: ' + err.message);
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      async function smartSyncDrive() {
+        if (syncBusy) return;
+        syncBusy = true;
+        updateSyncIndicator('warn', 'Syncing…');
+        try {
+          const remote = await callAppsScript('load');
+          if (!remote.exists || !remote.data) {
+            syncBusy = false;
+            await pushToDrive(false);
+            return;
+          }
+          const remoteTime = Date.parse(remote.data.updatedAt || remote.lastUpdated || 0) || 0;
+          const localTime = Date.parse(state.updatedAt || 0) || 0;
+          const localEmptyWork = state.modes.work.links.length === 0 && remote.data.modes && remote.data.modes.work && remote.data.modes.work.links && remote.data.modes.work.links.length > 0;
+
+          if (localEmptyWork || remoteTime > localTime) {
+            state = normalizeState(remote.data);
+            saveState(false);
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            saveSyncConfig();
+            renderAll();
+            refreshSyncUi();
+            showToast('Synced (pulled newer Drive data).');
+            addConsoleMessage('assistant', 'Synced: pulled newer workspace from Google Drive PA/pa-data.json.');
+          } else {
+            syncBusy = false;
+            await pushToDrive(false);
+            return;
+          }
+        } catch (err) {
+          setSyncStatusBox('err', 'Sync failed: ' + err.message);
+          updateSyncIndicator('err', 'Sync Error');
+          addConsoleMessage('error', 'Sync failed: ' + err.message);
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      function exportDataJson() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pa-data.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('Exported pa-data.json.');
+      }
+
+      function importDataJsonFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || !parsed.modes) throw new Error('Invalid pa-data.json structure.');
+            state = normalizeState(parsed);
+            saveState(false);
+            renderAll();
+            showToast('Imported pa-data.json successfully.');
+            addConsoleMessage('assistant', 'Imported private workspace from ' + file.name + ' (' + state.modes.work.links.length + ' Work links, ' + state.modes.home.links.length + ' Home links).');
+            closeSyncModal();
+          } catch (err) {
+            showToast('Import failed: ' + err.message);
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* =======================================================================
+         RENDER ALL & EVENT WIRING
+         ======================================================================= */
+      function renderAll() {
+        renderQuickChips();
+        renderLinks();
+        renderTimer();
+        renderTasks();
+        renderScratchpad();
+        renderSnippets();
+        updateCalcLive();
+      }
+
+      function bindEvents() {
+        // Mode buttons
+        el.modeWorkBtn.addEventListener('click', function () { setMode('work'); });
+        el.modeHomeBtn.addEventListener('click', function () { setMode('home'); });
+
+        // Header actions
+        el.openSyncBtn.addEventListener('click', openSyncModal);
+        el.privacyBtn.addEventListener('click', function () {
+          setPrivacy(!uiPrefs.privacy);
+          showToast(uiPrefs.privacy ? 'Privacy blur enabled.' : 'Privacy blur disabled.');
+        });
+        el.themeBtn.addEventListener('click', toggleTheme);
+
+        // Console
+        el.clearConsoleBtn.addEventListener('click', function () {
+          el.consoleFeed.textContent = '';
+        });
+
+        el.cmdForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const val = el.cmdInput.value;
+          el.cmdInput.value = '';
+          el.cmdCalcPreview.classList.remove('visible');
+          executeCommand(val);
+        });
+
+        el.cmdInput.addEventListener('input', function () {
+          const v = el.cmdInput.value.trim();
+          const isCalc = v.startsWith('=') || v.toLowerCase().startsWith('calc ') || SafeCalc.looksLikeMath(v);
+          if (!isCalc) {
+            el.cmdCalcPreview.classList.remove('visible');
+            return;
+          }
+          const expr = v.toLowerCase().startsWith('calc ') ? v.slice(5).trim() : v.replace(/^=\s*/, '');
+          try {
+            const res = SafeCalc.evaluate(expr, lastCalcAns);
+            el.cmdCalcPreview.textContent = '= ' + SafeCalc.formatResult(res);
+            el.cmdCalcPreview.classList.add('visible');
+          } catch (e) {
+            el.cmdCalcPreview.classList.remove('visible');
+          }
+        });
+
+        el.cmdInput.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowUp' && cmdHistory.length > 0) {
+            e.preventDefault();
+            cmdHistoryIdx = Math.min(cmdHistoryIdx + 1, cmdHistory.length - 1);
+            el.cmdInput.value = cmdHistory[cmdHistoryIdx];
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (cmdHistoryIdx <= 0) {
+              cmdHistoryIdx = -1;
+              el.cmdInput.value = '';
+            } else {
+              cmdHistoryIdx--;
+              el.cmdInput.value = cmdHistory[cmdHistoryIdx];
+            }
+          }
+        });
+
+        // Links
+        el.runRoutineBtn.addEventListener('click', function () {
+          runStartRoutine(currentMode);
+        });
+
+        el.toggleAddLinkBtn.addEventListener('click', function () {
+          if (el.linkForm.classList.contains('open')) closeLinkForm();
+          else openLinkForm(null);
+        });
+
+        el.cancelLinkBtn.addEventListener('click', closeLinkForm);
+
+        el.linkForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const title = el.linkTitleInput.value.trim();
+          const category = el.linkCategoryInput.value.trim();
+          const url = el.linkUrlInput.value.trim();
+          const startRoutine = el.linkRoutineCheck.checked;
+          if (!title || !isSafeHttpUrl(url)) {
+            showToast('Enter a valid title and https:// or http:// URL.');
+            return;
+          }
+          const editId = el.linkEditId.value;
+          const links = activeModeData().links;
+          if (editId) {
+            const existing = links.find(function (l) { return l.id === editId; });
+            if (existing) {
+              existing.title = title;
+              existing.category = category;
+              existing.url = url;
+              existing.startRoutine = startRoutine;
+            }
+          } else {
+            links.push({ id: uid('l'), title: title, category: category, url: url, startRoutine: startRoutine });
+          }
+          saveState();
+          closeLinkForm();
+          renderLinks();
+          showToast(editId ? 'Link updated.' : 'Link added.');
+        });
+
+        // Timer
+        el.timerPresets.addEventListener('click', function (e) {
+          const btn = e.target.closest('.preset-btn');
+          if (!btn) return;
+          setTimerMinutes(Number(btn.dataset.min), btn.dataset.label);
+        });
+
+        el.timerSetCustomBtn.addEventListener('click', function () {
+          const val = Number(el.timerCustomMin.value);
+          if (val >= 1 && val <= 180) {
+            setTimerMinutes(val, 'Custom');
+            el.timerCustomMin.value = '';
+          } else {
+            showToast('Enter minutes between 1 and 180.');
+          }
+        });
+
+        el.timerStartPauseBtn.addEventListener('click', function () {
+          if (timerRunning) pauseTimer();
+          else startTimer();
+        });
+
+        el.timerResetBtn.addEventListener('click', resetTimer);
+
+        el.timerSoundBtn.addEventListener('click', function () {
+          state.settings.pomodoro.sound = state.settings.pomodoro.sound === false;
+          saveState();
+          renderTimer();
+        });
+
+        // Workbench tabs
+        el.tabBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setActiveTab(btn.dataset.tab);
+          });
+        });
+
+        // Tasks
+        el.taskForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const txt = el.taskInput.value.trim();
+          if (!txt) return;
+          addTask(txt, el.taskPrioSelect.value);
+          el.taskInput.value = '';
+        });
+
+        el.taskFilterPills.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-filter]');
+          if (!btn) return;
+          taskFilter = btn.dataset.filter;
+          el.taskFilterPills.querySelectorAll('button').forEach(function (b) {
+            const active = b.dataset.filter === taskFilter;
+            b.className = 'btn btn-sm ' + (active ? 'btn-soft' : 'btn-ghost');
+          });
+          renderTasks();
+        });
+
+        el.clearDoneTasksBtn.addEventListener('click', function () {
+          const before = activeModeData().tasks.length;
+          activeModeData().tasks = activeModeData().tasks.filter(function (t) { return !t.done; });
+          if (activeModeData().tasks.length !== before) {
+            saveState();
+            renderTasks();
+            showToast('Cleared completed tasks.');
+          }
+        });
+
+        // Scratchpad
+        let padSaveDebounce = null;
+        el.scratchpadArea.addEventListener('input', function () {
+          const val = el.scratchpadArea.value;
+          activeModeData().scratchpad = val;
+          updateScratchpadStats(val);
+          if (padSaveDebounce) clearTimeout(padSaveDebounce);
+          padSaveDebounce = setTimeout(function () { saveState(); }, 450);
+        });
+
+        el.padTimestampBtn.addEventListener('click', function () {
+          const stamp = new Date().toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const cur = el.scratchpadArea.value;
+          const prefix = cur && !cur.endsWith('\n') ? '\n' : '';
+          el.scratchpadArea.value = cur + prefix + '### ' + stamp + '\n';
+          activeModeData().scratchpad = el.scratchpadArea.value;
+          updateScratchpadStats(el.scratchpadArea.value);
+          saveState();
+          el.scratchpadArea.focus();
+        });
+
+        el.padCopyBtn.addEventListener('click', function () {
+          copyText(el.scratchpadArea.value, 'Scratchpad');
+        });
+
+        el.padDownloadBtn.addEventListener('click', function () {
+          const blob = new Blob([el.scratchpadArea.value], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'pa-' + currentMode + '-scratchpad.md';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
+
+        el.padClearBtn.addEventListener('click', function () {
+          if (!el.scratchpadArea.value) return;
+          el.scratchpadArea.value = '';
+          activeModeData().scratchpad = '';
+          updateScratchpadStats('');
+          saveState();
+          showToast('Scratchpad cleared.');
+        });
+
+        // Snippets
+        el.snippetSearchInput.addEventListener('input', renderSnippets);
+        el.toggleAddSnippetBtn.addEventListener('click', function () {
+          if (el.snippetForm.classList.contains('open')) closeSnippetForm();
+          else openSnippetForm(null);
+        });
+        el.cancelSnippetBtn.addEventListener('click', closeSnippetForm);
+
+        el.snippetForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const title = el.snippetTitleInput.value.trim();
+          const tag = el.snippetTagInput.value.trim();
+          const body = el.snippetBodyInput.value;
+          if (!title || !body.trim()) return;
+          const editId = el.snippetEditId.value;
+          const list = activeModeData().snippets;
+          if (editId) {
+            const existing = list.find(function (s) { return s.id === editId; });
+            if (existing) {
+              existing.title = title;
+              existing.tag = tag;
+              existing.body = body;
+            }
+          } else {
+            list.unshift({ id: uid('s'), title: title, tag: tag, body: body });
+          }
+          saveState();
+          closeSnippetForm();
+          renderSnippets();
+          showToast(editId ? 'Snippet updated.' : 'Snippet saved.');
+        });
+
+        // Calculator
+        el.calcInput.addEventListener('input', updateCalcLive);
+        el.calcInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitCalcExpr();
+          }
+        });
+        el.calcEvalBtn.addEventListener('click', commitCalcExpr);
+        el.calcCopyBtn.addEventListener('click', function () {
+          copyText(el.calcResult.textContent, 'Result');
+        });
+        el.calcClearBtn.addEventListener('click', function () {
+          el.calcInput.value = '';
+          updateCalcLive();
+          el.calcInput.focus();
+        });
+        el.calcFnBar.addEventListener('click', function (e) {
+          const chip = e.target.closest('button[data-insert]');
+          if (!chip) return;
+          const ins = chip.dataset.insert;
+          const start = el.calcInput.selectionStart || el.calcInput.value.length;
+          const end = el.calcInput.selectionEnd || el.calcInput.value.length;
+          const v = el.calcInput.value;
+          el.calcInput.value = v.slice(0, start) + ins + v.slice(end);
+          el.calcInput.focus();
+          el.calcInput.setSelectionRange(start + ins.length, start + ins.length);
+          updateCalcLive();
+        });
+
+        // Sync Modal
+        el.closeSyncModalBtn.addEventListener('click', closeSyncModal);
+        el.syncModalBackdrop.addEventListener('click', function (e) {
+          if (e.target === el.syncModalBackdrop) closeSyncModal();
+        });
+
+        el.saveSyncConfigBtn.addEventListener('click', function () {
+          syncConfig.url = el.syncUrlInput.value.trim();
+          syncConfig.token = el.syncTokenInput.value.trim();
+          syncConfig.autoSync = el.autoSyncCheck.checked;
+          saveSyncConfig();
+          refreshSyncUi();
+          showToast('Sync configuration saved in this browser.');
+        });
+
+        el.testSyncBtn.addEventListener('click', function () {
+          syncConfig.url = el.syncUrlInput.value.trim();
+          syncConfig.token = el.syncTokenInput.value.trim();
+          syncConfig.autoSync = el.autoSyncCheck.checked;
+          saveSyncConfig();
+          testDriveConnection();
+        });
+
+        el.pullSyncBtn.addEventListener('click', function () {
+          syncConfig.url = el.syncUrlInput.value.trim();
+          syncConfig.token = el.syncTokenInput.value.trim();
+          syncConfig.autoSync = el.autoSyncCheck.checked;
+          saveSyncConfig();
+          pullFromDrive(false);
+        });
+
+        el.pushSyncBtn.addEventListener('click', function () {
+          syncConfig.url = el.syncUrlInput.value.trim();
+          syncConfig.token = el.syncTokenInput.value.trim();
+          syncConfig.autoSync = el.autoSyncCheck.checked;
+          saveSyncConfig();
+          pushToDrive(false);
+        });
+
+        el.exportJsonBtn.addEventListener('click', exportDataJson);
+        el.importJsonBtn.addEventListener('click', function () {
+          el.importJsonFile.click();
+        });
+        el.importJsonFile.addEventListener('change', function () {
+          if (el.importJsonFile.files && el.importJsonFile.files[0]) {
+            importDataJsonFile(el.importJsonFile.files[0]);
+            el.importJsonFile.value = '';
+          }
+        });
+
+        el.copyGasBtn.addEventListener('click', function () {
+          copyText(APPS_SCRIPT_TEMPLATE, 'Code.gs');
+        });
+
+        // Global keyboard shortcuts
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && el.syncModalBackdrop.classList.contains('open')) {
+            closeSyncModal();
+            return;
+          }
+          if (e.altKey && !e.ctrlKey && !e.metaKey) {
+            const k = e.key.toLowerCase();
+            if (k === 'm') { e.preventDefault(); setMode(currentMode === 'work' ? 'home' : 'work'); }
+            else if (k === 'p') { e.preventDefault(); setPrivacy(!uiPrefs.privacy); }
+            else if (k === 't') { e.preventDefault(); toggleTheme(); }
+            else if (k === '1') { e.preventDefault(); setActiveTab('tasks'); }
+            else if (k === '2') { e.preventDefault(); setActiveTab('scratchpad'); }
+            else if (k === '3') { e.preventDefault(); setActiveTab('snippets'); }
+            else if (k === '4') { e.preventDefault(); setActiveTab('calculator'); }
+            else if (k === 'k') { e.preventDefault(); el.cmdInput.focus(); }
+          }
+        });
+      }
+
+      /* =======================================================================
+         BOOT
+         ======================================================================= */
+      function init() {
+        el.gasPreview.textContent = APPS_SCRIPT_TEMPLATE;
+        setTheme(uiPrefs.theme || (state.settings && state.settings.theme) || 'light');
+        setPrivacy(Boolean(uiPrefs.privacy));
+        setMode(currentMode);
+        refreshSyncUi();
+        bindEvents();
+        updateClock();
+        setInterval(updateClock, 30000);
+
+        addConsoleMessage(
+          'assistant',
+          'Portable Assistant ready (' + currentMode.toUpperCase() + ' mode). Type "work start", "= (120*1.18)+45", "timer 25", "sync", or "help".'
+        );
+
+        // If already configured for Drive sync and local Work links are empty, offer or auto-pull silently
+        if (syncConfig.url && syncConfig.token && syncConfig.autoSync) {
+          smartSyncDrive();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
