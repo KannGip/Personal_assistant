@@ -4663,13 +4663,46 @@
         };
       }
 
+      const VT_FILLER_WORDS = new Set([
+        'ip', 'ipv4', 'ipv6', 'address', 'addresses', 'url', 'urls', 'domain', 'domains',
+        'host', 'hostname', 'site', 'website', 'link', 'links', 'hash', 'hashes', 'file', 'files',
+        'md5', 'sha1', 'sha256', 'sha-1', 'sha-256', 'ioc', 'iocs', 'indicator', 'indicators',
+        'the', 'this', 'that', 'these', 'those', 'a', 'an', 'for', 'me', 'my', 'on', 'in', 'at',
+        'with', 'using', 'via', 'to', 'from', 'and', 'or', 'of', 'is', 'it', 'if', 'whether',
+        'safe', 'malicious', 'clean', 'suspicious', 'please', 'thanks', 'virustotal', 'virus',
+        'total', 'vt', 'report', 'reputation', 'check', 'scan', 'lookup', 'inspect', 'analyze'
+      ]);
+
       function runVirusTotalFromArgs(argStr) {
         if (!argStr) {
           addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256 hash> (supports defanged IOCs like 8[.]8[.]8[.]8)');
           return false;
         }
-        const tokens = argStr.split(/[\s,]+/).map(function (t) { return t.trim(); }).filter(Boolean);
-        const lookups = tokens.map(buildVirusTotalLookup).filter(Boolean);
+
+        // Normalize spoken numbers ("eight dot eight...") and spoken "dot"/"point"
+        let normalizedArg = convertSpokenNumbers(argStr);
+        for (let pass = 0; pass < 5; pass++) {
+          normalizedArg = normalizedArg.replace(/([a-zA-Z0-9-]+)\s+(?:dot|point)\s+([a-zA-Z0-9-]+)/gi, '$1.$2');
+        }
+
+        const rawTokens = normalizedArg.split(/[\s,]+/).map(function (t) {
+          return t.trim().replace(/^[`"'<]+|[`"'>.?]+$/g, '');
+        }).filter(Boolean);
+
+        const nonFillerTokens = rawTokens.filter(function (tok) {
+          return !VT_FILLER_WORDS.has(tok.toLowerCase());
+        });
+
+        const candidateLookups = nonFillerTokens.map(buildVirusTotalLookup).filter(Boolean);
+        const structuredLookups = candidateLookups.filter(function (item) {
+          return item.type !== 'VT Search';
+        });
+
+        // If at least one real IP, Domain, URL, or Hash was detected, ignore any leftover conversational words
+        let lookups = structuredLookups.length > 0
+          ? structuredLookups
+          : (nonFillerTokens.length > 0 ? [buildVirusTotalLookup(nonFillerTokens.join(' '))].filter(Boolean) : []);
+
         if (lookups.length === 0) {
           addConsoleMessage('error', 'Provide a valid IP, domain, URL, or file hash to check on VirusTotal.');
           return false;
@@ -4727,9 +4760,9 @@
         // 3b. VirusTotal IOC Check (/check <ip|url|domain|hash> or /vt <ioc>)
         if (lower === 'check' || lower.startsWith('check ') || lower === 'vt' || lower.startsWith('vt ')) {
           const argStr = raw.indexOf(' ') !== -1 ? raw.slice(raw.indexOf(' ') + 1).trim() : '';
-          const isNaturalCheckPhrase = !trimmed.startsWith('/') && lower.startsWith('check ') &&
-            /\b(my|tasks?|todos?|notes?|off|dot|point|on virustotal|on vt)\b/i.test(argStr);
-          if (!isNaturalCheckPhrase) {
+          const isTaskOrNoteCheck = !trimmed.startsWith('/') && lower.startsWith('check ') &&
+            /\b(tasks?|todos?|to-dos?|notes?|notepads?|off\b)/i.test(argStr);
+          if (!isTaskOrNoteCheck) {
             runVirusTotalFromArgs(argStr);
             return;
           }
