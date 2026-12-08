@@ -4007,6 +4007,7 @@
         });
 
         const builtins = [
+          { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP, URL, domain, or file hash on VirusTotal' },
           { cmd: '/routines', fill: '/routines', immediate: true, desc: 'List all launch routines in chat' },
           { cmd: '/open', fill: '/open ', immediate: false, desc: 'Open a saved link by title or category' },
           { cmd: '/notes', fill: '/notes', immediate: true, desc: 'Open Multi-Notepad Notes Studio' },
@@ -4428,6 +4429,215 @@
           return;
         }
 
+      /* =======================================================================
+         VIRUSTOTAL IOC LOOKUP (IP, DOMAIN, URL SHA-256, FILE HASH + REFANG/DEFANG)
+         ======================================================================= */
+      function sha256HexSync(str) {
+        const K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+        const bytes = new TextEncoder().encode(str);
+        const bitLen = bytes.length * 8;
+        const padLen = (((bytes.length + 8) >> 6) + 1) << 6;
+        const buf = new Uint8Array(padLen);
+        buf.set(bytes);
+        buf[bytes.length] = 0x80;
+        const view = new DataView(buf.buffer);
+        view.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(padLen - 4, bitLen >>> 0, false);
+
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+        const w = new Int32Array(64);
+
+        function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+        for (let off = 0; off < padLen; off += 64) {
+          for (let i = 0; i < 16; i++) w[i] = view.getInt32(off + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+            const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+          }
+          let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ (~e & g);
+            const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + t1) | 0;
+            d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+          h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+        }
+
+        return [h0, h1, h2, h3, h4, h5, h6, h7].map(function (v) {
+          return (v >>> 0).toString(16).padStart(8, '0');
+        }).join('');
+      }
+
+      function refangIndicator(rawStr) {
+        return String(rawStr || '')
+          .trim()
+          .replace(/^[`"'<\s]+|[`"'>\s]+$/g, '')
+          .replace(/^hxxps:\/\//i, 'https://')
+          .replace(/^hxxp:\/\//i, 'http://')
+          .replace(/\[\.\]/g, '.')
+          .replace(/\(\.\)/g, '.')
+          .replace(/\{\.\}/g, '.')
+          .replace(/\[:\]/g, ':')
+          .replace(/\[\/\]/g, '/');
+      }
+
+      function defangIndicator(cleanStr) {
+        return String(cleanStr || '')
+          .replace(/^https:\/\//i, 'hxxps://')
+          .replace(/^http:\/\//i, 'hxxp://')
+          .replace(/\./g, '[.]');
+      }
+
+      function parseIpv4Candidate(str) {
+        const m = str.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::\d{1,5})?(?:\/\d{1,2})?$/);
+        if (!m) return null;
+        const octs = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+        if (octs.some(function (n) { return n < 0 || n > 255; })) return null;
+        return octs.join('.');
+      }
+
+      function parseIpv6Candidate(str) {
+        let s = str;
+        const bracketMatch = s.match(/^\[([0-9a-fA-F:]+)\](?::\d{1,5})?$/);
+        if (bracketMatch) s = bracketMatch[1];
+        if (s.indexOf('://') !== -1 || s.indexOf(':') === -1) return null;
+        if (!/^[0-9a-fA-F:]+$/.test(s)) return null;
+        const doubleColons = (s.match(/::/g) || []).length;
+        if (doubleColons > 1) return null;
+        const groups = s.split(':').filter(function (g) { return g.length > 0; });
+        if (groups.some(function (g) { return g.length > 4; })) return null;
+        if (doubleColons === 0 && groups.length !== 8) return null;
+        if (doubleColons === 1 && groups.length > 7) return null;
+        return s.toLowerCase();
+      }
+
+      function buildVirusTotalLookup(rawIndicator) {
+        const clean = refangIndicator(rawIndicator);
+        if (!clean) return null;
+
+        // 1. File Hashes (SHA-256 = 64, SHA-1 = 40, MD5 = 32)
+        if (/^[a-fA-F0-9]{64}$/.test(clean)) {
+          const h = clean.toLowerCase();
+          return {
+            type: 'SHA-256 Hash',
+            indicator: h,
+            defanged: h,
+            url: 'https://www.virustotal.com/gui/file/' + h,
+            extraLinks: []
+          };
+        }
+        if (/^[a-fA-F0-9]{40}$/.test(clean)) {
+          const h = clean.toLowerCase();
+          return {
+            type: 'SHA-1 Hash',
+            indicator: h,
+            defanged: h,
+            url: 'https://www.virustotal.com/gui/file/' + h,
+            extraLinks: []
+          };
+        }
+        if (/^[a-fA-F0-9]{32}$/.test(clean)) {
+          const h = clean.toLowerCase();
+          return {
+            type: 'MD5 Hash',
+            indicator: h,
+            defanged: h,
+            url: 'https://www.virustotal.com/gui/file/' + h,
+            extraLinks: []
+          };
+        }
+
+        // 2. IPv4 & IPv6
+        const ipv4 = parseIpv4Candidate(clean);
+        if (ipv4) {
+          return {
+            type: 'IPv4',
+            indicator: ipv4,
+            defanged: defangIndicator(ipv4),
+            url: 'https://www.virustotal.com/gui/ip-address/' + ipv4,
+            extraLinks: []
+          };
+        }
+        const ipv6 = parseIpv6Candidate(clean);
+        if (ipv6) {
+          return {
+            type: 'IPv6',
+            indicator: ipv6,
+            defanged: ipv6,
+            url: 'https://www.virustotal.com/gui/ip-address/' + encodeURIComponent(ipv6),
+            extraLinks: []
+          };
+        }
+
+        // 3. Bare Domain (no scheme, no slash/query/fragment)
+        const domainClean = clean.replace(/\.$/, '');
+        if (!/^https?:\/\//i.test(domainClean) && !/[/?#]/.test(domainClean) &&
+            /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/.test(domainClean)) {
+          const dom = domainClean.toLowerCase();
+          return {
+            type: 'Domain',
+            indicator: dom,
+            defanged: defangIndicator(dom),
+            url: 'https://www.virustotal.com/gui/domain/' + encodeURIComponent(dom),
+            extraLinks: []
+          };
+        }
+
+        // 4. Full URL (has http/https scheme OR host/path structure)
+        const hasScheme = /^https?:\/\//i.test(clean);
+        if (hasScheme || (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(:\d+)?[/?#]/.test(clean))) {
+          try {
+            const parsedUrl = new URL(hasScheme ? clean : ('http://' + clean));
+            const canonical = parsedUrl.toString();
+            const urlId = sha256HexSync(canonical);
+            const host = parsedUrl.hostname.toLowerCase();
+            const hostIsIp = Boolean(parseIpv4Candidate(host));
+            const hostVtUrl = hostIsIp
+              ? ('https://www.virustotal.com/gui/ip-address/' + host)
+              : ('https://www.virustotal.com/gui/domain/' + encodeURIComponent(host));
+            return {
+              type: 'URL',
+              indicator: canonical,
+              defanged: defangIndicator(canonical),
+              url: 'https://www.virustotal.com/gui/url/' + urlId,
+              extraLinks: [
+                { title: 'VT ' + (hostIsIp ? 'IP' : 'Domain') + ' (' + host + ')', url: hostVtUrl },
+                { title: 'VT Search', url: 'https://www.virustotal.com/gui/search/' + encodeURIComponent(canonical) }
+              ]
+            };
+          } catch (e) {
+            // Fall through to generic VT search
+          }
+        }
+
+        // 5. Generic VirusTotal Search (CVE, threat actor, filename, etc.)
+        return {
+          type: 'VT Search',
+          indicator: clean,
+          defanged: clean,
+          url: 'https://www.virustotal.com/gui/search/' + encodeURIComponent(clean),
+          extraLinks: []
+        };
+      }
+
         // 3. Mode switching
         if (lower === 'mode work' || lower === 'work') {
           setMode('work');
@@ -4437,6 +4647,52 @@
         if (lower === 'mode home' || lower === 'home') {
           setMode('home');
           addConsoleMessage('assistant', 'Switched to Home mode.');
+          return;
+        }
+
+        // 3b. VirusTotal IOC Check (/check <ip|url|domain|hash> or /vt <ioc>)
+        if (lower === 'check' || lower.startsWith('check ') || lower === 'vt' || lower.startsWith('vt ')) {
+          const argStr = raw.indexOf(' ') !== -1 ? raw.slice(raw.indexOf(' ') + 1).trim() : '';
+          if (!argStr) {
+            addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256 hash> (supports defanged IOCs like 8[.]8[.]8[.]8)');
+            return;
+          }
+          const tokens = argStr.split(/[\s,]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+          const lookups = tokens.map(buildVirusTotalLookup).filter(Boolean);
+          if (lookups.length === 0) {
+            addConsoleMessage('error', 'Provide a valid IP, domain, URL, or file hash to check on VirusTotal.');
+            return;
+          }
+
+          if (lookups.length === 1) {
+            const item = lookups[0];
+            const win = window.open(item.url, '_blank', 'noopener,noreferrer');
+            const linkChips = [{ title: 'VirusTotal ' + item.type, url: item.url }].concat(item.extraLinks);
+            const buttons = item.defanged !== item.indicator
+              ? [{ label: 'Copy Defanged (' + item.defanged + ')', onClick: function () { copyText(item.defanged, 'Defanged IOC'); } }]
+              : [];
+            addConsoleMessage(
+              'assistant',
+              (win ? 'Opened VirusTotal ' : 'Pop-up blocked — tap below to open VirusTotal ') +
+              item.type + ' report for ' + item.defanged + ':',
+              { links: linkChips, buttons: buttons }
+            );
+            return;
+          }
+
+          // Multiple IOCs passed at once
+          const opened = [];
+          const allChips = [];
+          lookups.forEach(function (item) {
+            const win = window.open(item.url, '_blank', 'noopener,noreferrer');
+            if (win) opened.push(item);
+            allChips.push({ title: item.type + ': ' + item.defanged, url: item.url });
+          });
+          addConsoleMessage(
+            'assistant',
+            'Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + ' tab' + (opened.length === 1 ? '' : 's') + ' opened):',
+            { links: allChips }
+          );
           return;
         }
 
@@ -4688,11 +4944,12 @@
             '  /chat | /workspace | /notes       Switch top-level views (Alt+1/2/3)',
             '  /mode work | /mode home           Switch Work / Home profile (Alt+M)',
             '',
-            'ROUTINES & LAUNCHER',
+            'ROUTINES & SECURITY LOOKUP',
             '  work start | home start           Launch default pinned routine',
             '  /routines                         Show & run custom routines (e.g. ai start, soc start)',
             '  /routine add <cmd> | <Name>       Create custom routine from chat',
             '  /open <query>                     Open matching saved link',
+            '  /check <ip|domain|url|hash>       Open VirusTotal report (auto-refangs 8[.]8[.]8[.]8)',
             '',
             'NOTES STUDIO & QUICK SCRATCHPAD',
             '  /notes                            Open Multi-Notepad Studio',
