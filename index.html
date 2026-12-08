@@ -841,7 +841,8 @@
       gap: 8px;
     }
 
-    .slash-trigger-btn {
+    .slash-trigger-btn,
+    .mic-btn {
       width: 30px;
       height: 30px;
       border-radius: 8px;
@@ -854,11 +855,25 @@
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      transition: all var(--dur) var(--ease);
     }
 
-    .slash-trigger-btn:hover {
+    .slash-trigger-btn:hover,
+    .mic-btn:hover {
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+
+    .mic-btn.listening {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      animation: micPulse 1.3s infinite ease-in-out;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.42); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
     }
 
     .cmd-input {
@@ -2268,10 +2283,18 @@
             type="text"
             id="cmdInput"
             class="cmd-input"
-            placeholder="Type / for commands, work start, = (1250*18%)+45, timer 25, note ..."
+            placeholder="Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'..."
             aria-label="Chat command input"
           >
           <span class="calc-live-pill" id="cmdCalcPreview" aria-live="polite"></span>
+          <button type="button" class="mic-btn" id="micBtn" title="Voice Input (Alt+S)" aria-label="Voice input">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
           <button type="button" class="btn btn-ghost btn-sm" id="clearConsoleBtn" title="Clear chat">Clear</button>
           <button type="submit" class="btn btn-primary btn-sm" id="cmdRunBtn">Send</button>
         </div>
@@ -3580,6 +3603,7 @@
         cmdForm: document.getElementById('cmdForm'),
         slashMenu: document.getElementById('slashMenu'),
         slashTriggerBtn: document.getElementById('slashTriggerBtn'),
+        micBtn: document.getElementById('micBtn'),
         cmdInput: document.getElementById('cmdInput'),
         cmdCalcPreview: document.getElementById('cmdCalcPreview'),
         quickChips: document.getElementById('quickChips'),
@@ -4007,6 +4031,7 @@
         });
 
         const builtins = [
+          { cmd: '/voice', fill: '/voice', immediate: true, desc: 'Start/stop voice speech input (Alt+S)' },
           { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP, URL, domain, or file hash on VirusTotal' },
           { cmd: '/routines', fill: '/routines', immediate: true, desc: 'List all launch routines in chat' },
           { cmd: '/open', fill: '/open ', immediate: false, desc: 'Open a saved link by title or category' },
@@ -4638,6 +4663,55 @@
         };
       }
 
+      function runVirusTotalFromArgs(argStr) {
+        if (!argStr) {
+          addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256 hash> (supports defanged IOCs like 8[.]8[.]8[.]8)');
+          return false;
+        }
+        const tokens = argStr.split(/[\s,]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+        const lookups = tokens.map(buildVirusTotalLookup).filter(Boolean);
+        if (lookups.length === 0) {
+          addConsoleMessage('error', 'Provide a valid IP, domain, URL, or file hash to check on VirusTotal.');
+          return false;
+        }
+
+        if (lookups.length === 1) {
+          const item = lookups[0];
+          const win = window.open(item.url, '_blank', 'noopener,noreferrer');
+          const linkChips = [{ title: 'VirusTotal ' + item.type, url: item.url }].concat(item.extraLinks);
+          const buttons = item.defanged !== item.indicator
+            ? [{ label: 'Copy Defanged (' + item.defanged + ')', onClick: function () { copyText(item.defanged, 'Defanged IOC'); } }]
+            : [];
+          addConsoleMessage(
+            'assistant',
+            (win ? 'Opened VirusTotal ' : 'Pop-up blocked — tap below to open VirusTotal ') +
+            item.type + ' report for ' + item.defanged + ':',
+            { links: linkChips, buttons: buttons }
+          );
+          return true;
+        }
+
+        const opened = [];
+        const allChips = [];
+        lookups.forEach(function (item) {
+          const win = window.open(item.url, '_blank', 'noopener,noreferrer');
+          if (win) opened.push(item);
+          allChips.push({ title: item.type + ': ' + item.defanged, url: item.url });
+        });
+        addConsoleMessage(
+          'assistant',
+          'Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + ' tab' + (opened.length === 1 ? '' : 's') + ' opened):',
+          { links: allChips }
+        );
+        return true;
+      }
+
+        // 2b. Voice trigger command
+        if (lower === 'voice' || lower === 'mic' || lower === 'listen') {
+          toggleVoiceRecognition();
+          return;
+        }
+
         // 3. Mode switching
         if (lower === 'mode work' || lower === 'work') {
           setMode('work');
@@ -4653,47 +4727,12 @@
         // 3b. VirusTotal IOC Check (/check <ip|url|domain|hash> or /vt <ioc>)
         if (lower === 'check' || lower.startsWith('check ') || lower === 'vt' || lower.startsWith('vt ')) {
           const argStr = raw.indexOf(' ') !== -1 ? raw.slice(raw.indexOf(' ') + 1).trim() : '';
-          if (!argStr) {
-            addConsoleMessage('error', 'Usage: /check <IP | domain | URL | MD5/SHA1/SHA256 hash> (supports defanged IOCs like 8[.]8[.]8[.]8)');
+          const isNaturalCheckPhrase = !trimmed.startsWith('/') && lower.startsWith('check ') &&
+            /\b(my|tasks?|todos?|notes?|off|dot|point|on virustotal|on vt)\b/i.test(argStr);
+          if (!isNaturalCheckPhrase) {
+            runVirusTotalFromArgs(argStr);
             return;
           }
-          const tokens = argStr.split(/[\s,]+/).map(function (t) { return t.trim(); }).filter(Boolean);
-          const lookups = tokens.map(buildVirusTotalLookup).filter(Boolean);
-          if (lookups.length === 0) {
-            addConsoleMessage('error', 'Provide a valid IP, domain, URL, or file hash to check on VirusTotal.');
-            return;
-          }
-
-          if (lookups.length === 1) {
-            const item = lookups[0];
-            const win = window.open(item.url, '_blank', 'noopener,noreferrer');
-            const linkChips = [{ title: 'VirusTotal ' + item.type, url: item.url }].concat(item.extraLinks);
-            const buttons = item.defanged !== item.indicator
-              ? [{ label: 'Copy Defanged (' + item.defanged + ')', onClick: function () { copyText(item.defanged, 'Defanged IOC'); } }]
-              : [];
-            addConsoleMessage(
-              'assistant',
-              (win ? 'Opened VirusTotal ' : 'Pop-up blocked — tap below to open VirusTotal ') +
-              item.type + ' report for ' + item.defanged + ':',
-              { links: linkChips, buttons: buttons }
-            );
-            return;
-          }
-
-          // Multiple IOCs passed at once
-          const opened = [];
-          const allChips = [];
-          lookups.forEach(function (item) {
-            const win = window.open(item.url, '_blank', 'noopener,noreferrer');
-            if (win) opened.push(item);
-            allChips.push({ title: item.type + ': ' + item.defanged, url: item.url });
-          });
-          addConsoleMessage(
-            'assistant',
-            'Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + ' tab' + (opened.length === 1 ? '' : 's') + ' opened):',
-            { links: allChips }
-          );
-          return;
         }
 
         // 4. Open single link
@@ -4704,23 +4743,42 @@
               l.url.toLowerCase().indexOf(q) !== -1 ||
               (l.category && l.category.toLowerCase().indexOf(q) !== -1);
           });
-          if (matches.length === 0) {
+          if (matches.length > 0) {
+            const target = matches[0];
+            const win = window.open(target.url, '_blank', 'noopener,noreferrer');
+            addConsoleMessage(
+              'assistant',
+              win ? ('Opened ' + target.title + '.') : ('Pop-up blocked for ' + target.title + '. Tap below:'),
+              { links: [target] }
+            );
+            return;
+          }
+          if (trimmed.startsWith('/')) {
             addConsoleMessage('error', 'No saved ' + currentMode + ' link matched "' + q + '".');
             return;
           }
-          const target = matches[0];
-          const win = window.open(target.url, '_blank', 'noopener,noreferrer');
-          addConsoleMessage(
-            'assistant',
-            win ? ('Opened ' + target.title + '.') : ('Pop-up blocked for ' + target.title + '. Tap below:'),
-            { links: [target] }
-          );
-          return;
+          // Otherwise fall through so natural phrases like "open my notes" or "open AI tools" resolve below
         }
 
         // 5. Explicit CSP-safe Calculator (= expr or calc expr)
-        if (lower.startsWith('calc ') || trimmed.startsWith('=')) {
-          const expr = lower.startsWith('calc ') ? raw.slice(5).trim() : trimmed.replace(/^=\s*/, '');
+        if (lower.startsWith('calc ') && (trimmed.startsWith('/') || !/[a-z]{4,}/i.test(raw.slice(5).replace(/\b(sqrt|cbrt|round|floor|ceil|asin|acos|atan|log2|clamp)\b/gi, '')))) {
+          const expr = raw.slice(5).trim();
+          try {
+            const val = SafeCalc.evaluate(expr, lastCalcAns);
+            const formatted = SafeCalc.formatResult(val);
+            lastCalcAns = val;
+            pushCalcHistory(expr, formatted);
+            addConsoleMessage('assistant', expr + ' = ' + formatted, { copyValue: formatted });
+            return;
+          } catch (err) {
+            if (trimmed.startsWith('/')) {
+              addConsoleMessage('error', 'Calc error: ' + err.message);
+              return;
+            }
+          }
+        }
+        if (trimmed.startsWith('=')) {
+          const expr = trimmed.replace(/^=\s*/, '');
           try {
             const val = SafeCalc.evaluate(expr, lastCalcAns);
             const formatted = SafeCalc.formatResult(val);
@@ -4736,44 +4794,50 @@
         // 6. Focus Timer
         if (lower === 'timer' || lower.startsWith('timer ') || lower === 'break' || lower.startsWith('break ')) {
           const parts = lower.split(/\s+/);
-          if (parts[0] === 'break') {
+          if (parts[0] === 'break' && (!parts[1] || (Number(parts[1]) > 0 && parts.length === 2))) {
             const mins = Number(parts[1]) || 5;
             setTimerMinutes(mins, 'Break');
             startTimer();
             addConsoleMessage('assistant', 'Started ' + mins + '-minute break timer (visible in top header).');
             return;
           }
-          const arg = parts[1];
-          if (!arg || arg === 'start') {
-            const custom = Number(parts[2]);
-            if (custom > 0 && custom <= 180) setTimerMinutes(custom, 'Focus');
-            startTimer();
-            addConsoleMessage('assistant', 'Focus timer running (' + formatTimerDigits(timerRemainingSec) + ').');
-            return;
+          if (parts[0] === 'timer') {
+            const arg = parts[1];
+            if (!arg || (arg === 'start' && (!parts[2] || Number(parts[2]) > 0))) {
+              const custom = Number(parts[2]);
+              if (custom > 0 && custom <= 180) setTimerMinutes(custom, 'Focus');
+              startTimer();
+              addConsoleMessage('assistant', 'Focus timer running (' + formatTimerDigits(timerRemainingSec) + ').');
+              return;
+            }
+            if (arg === 'pause' || arg === 'stop') {
+              pauseTimer();
+              addConsoleMessage('assistant', 'Timer paused at ' + formatTimerDigits(timerRemainingSec) + '.');
+              return;
+            }
+            if (arg === 'reset') {
+              resetTimer();
+              addConsoleMessage('assistant', 'Timer reset to ' + formatTimerDigits(timerRemainingSec) + '.');
+              return;
+            }
+            const numMin = Number(arg);
+            if (numMin > 0 && numMin <= 180 && parts.length === 2) {
+              setTimerMinutes(numMin, 'Focus');
+              startTimer();
+              addConsoleMessage('assistant', 'Started ' + numMin + '-minute focus timer.');
+              return;
+            }
+            if (trimmed.startsWith('/')) {
+              addConsoleMessage('error', 'Usage: /timer <minutes> | /timer pause | /timer reset | /break [min]');
+              return;
+            }
           }
-          if (arg === 'pause' || arg === 'stop') {
-            pauseTimer();
-            addConsoleMessage('assistant', 'Timer paused at ' + formatTimerDigits(timerRemainingSec) + '.');
-            return;
-          }
-          if (arg === 'reset') {
-            resetTimer();
-            addConsoleMessage('assistant', 'Timer reset to ' + formatTimerDigits(timerRemainingSec) + '.');
-            return;
-          }
-          const numMin = Number(arg);
-          if (numMin > 0 && numMin <= 180) {
-            setTimerMinutes(numMin, 'Focus');
-            startTimer();
-            addConsoleMessage('assistant', 'Started ' + numMin + '-minute focus timer.');
-            return;
-          }
-          addConsoleMessage('error', 'Usage: /timer <minutes> | /timer pause | /timer reset | /break [min]');
-          return;
         }
 
-        // 7. Tasks
-        if (lower.startsWith('task ') || lower.startsWith('add ')) {
+        // 7. Tasks (strict /task or /add; natural "add a high priority task..." handled by NL router)
+        const isNaturalAddPhrase = !trimmed.startsWith('/') && lower.startsWith('add ') &&
+          /^add (?:a |an |new |to |in |into )?(?:high |low |medium |med |urgent |important )?(?:priority )?(?:task|todo|to-do|note|notepad|routine|to scratchpad|in scratchpad)\b/i.test(lower);
+        if (lower.startsWith('task ') || (lower.startsWith('add ') && !isNaturalAddPhrase)) {
           let body = raw.slice(raw.indexOf(' ') + 1).trim();
           let prio = 'med';
           if (/\s!high\b/i.test(body)) { prio = 'high'; body = body.replace(/\s!high\b/i, '').trim(); }
@@ -4823,7 +4887,7 @@
         }
 
         // 8. Notes Studio & Quick Scratchpad commands
-        if (lower.startsWith('note ')) {
+        if (lower.startsWith('note ') && !/^note down\b/i.test(lower)) {
           const payload = raw.slice(5).trim();
           if (!payload) return;
           const now = new Date().toISOString();
@@ -4881,7 +4945,7 @@
         }
 
         // 9. Snippets
-        if (lower.startsWith('snip ') || lower.startsWith('copy ')) {
+        if (lower.startsWith('snip ') || (trimmed.startsWith('/') && lower.startsWith('copy '))) {
           const q = raw.slice(5).trim().toLowerCase();
           const match = activeModeData().snippets.find(function (s) {
             return s.title.toLowerCase().indexOf(q) !== -1 ||
@@ -4920,7 +4984,7 @@
           smartSyncDrive();
           return;
         }
-        if (lower === 'pull') { pullFromDrive(false); return; }
+        if (lower === 'pull') { pullFromDrive(false, true); return; }
         if (lower === 'push') { pushToDrive(false); return; }
         if (lower === 'export') { exportDataJson(); return; }
         if (lower === 'privacy') {
@@ -4940,6 +5004,10 @@
         }
         if (lower === 'help' || lower === '?') {
           const helpText = [
+            'VOICE & NATURAL SPEECH',
+            '  Tap Mic (Alt+S) or type naturally: "set a 20m timer", "check 8.8.8.8",',
+            '  "remind me high priority to review alerts", "18% of 1250 plus 45"',
+            '',
             'VIEWS & MODES',
             '  /chat | /workspace | /notes       Switch top-level views (Alt+1/2/3)',
             '  /mode work | /mode home           Switch Work / Home profile (Alt+M)',
@@ -4967,7 +5035,7 @@
             '  /lock | /vault                    Lock Work Mode or configure AES-256-GCM PIN',
             '  /sync | /pull | /push | /export   Sync PA/pa-data.json with Google Drive'
           ].join('\n');
-          addConsoleMessage('assistant', 'Command Reference (tip: type / for autocomplete):', { pre: helpText });
+          addConsoleMessage('assistant', 'Command Reference (tip: type / for autocomplete or tap the Mic):', { pre: helpText });
           return;
         }
 
@@ -4979,13 +5047,600 @@
             lastCalcAns = val;
             pushCalcHistory(trimmed, formatted);
             addConsoleMessage('assistant', trimmed + ' = ' + formatted, { copyValue: formatted });
+            return;
           } catch (err) {
-            addConsoleMessage('error', 'Calc error: ' + err.message);
+            // Fall through to natural-language parser before reporting error
           }
+        }
+
+        // 12. Natural-Language Speech & Conversational Intent Router (0 MB, 100% local)
+        if (!trimmed.startsWith('/') && tryNaturalLanguageIntent(trimmed)) {
           return;
         }
 
-        addConsoleMessage('error', 'Unknown command "' + trimmed + '". Type / to browse commands or "= 2+2" to calculate.');
+        addConsoleMessage('error', 'Unknown command "' + trimmed + '". Type / for commands, tap Mic to speak, or try "set a 20m timer" / "/check 8.8.8.8".');
+      }
+
+      /* =======================================================================
+         NATURAL-LANGUAGE SPEECH INTENT ENGINE & WEB SPEECH RECOGNITION
+         ======================================================================= */
+      function convertSpokenNumbers(input) {
+        const SMALL = {
+          zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+          ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+          sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19
+        };
+        const TENS = {
+          twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90
+        };
+
+        let s = String(input || '')
+          .replace(/\ban?\s+hour\s+and\s+a\s+half\b/gi, '90 minutes')
+          .replace(/\bhalf\s+(?:an\s+)?hour\b/gi, '30 minutes')
+          .replace(/\ba\s+quarter\s+(?:of\s+an\s+)?hour\b/gi, '15 minutes')
+          .replace(/\b(?:a|an)\s+(minute|hour)\b/gi, '1 $1');
+
+        // Replace hyphenated tens like "twenty-five" -> "twenty five"
+        s = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)\b/gi, '$1 $2');
+
+        const tokens = s.split(/(\s+)/);
+        const out = [];
+        let i = 0;
+
+        function wordVal(w) {
+          const lw = w.toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(SMALL, lw)) return { kind: 'small', v: SMALL[lw] };
+          if (Object.prototype.hasOwnProperty.call(TENS, lw)) return { kind: 'tens', v: TENS[lw] };
+          if (lw === 'hundred') return { kind: 'scale', v: 100 };
+          if (lw === 'thousand') return { kind: 'scale', v: 1000 };
+          return null;
+        }
+
+        while (i < tokens.length) {
+          const tok = tokens[i];
+          const cleanWord = tok.replace(/[^a-zA-Z]/g, '');
+          const info = cleanWord && cleanWord === tok ? wordVal(cleanWord) : null;
+          if (!info) {
+            out.push(tok);
+            i++;
+            continue;
+          }
+
+          // Consume a contiguous sequence of number words (allowing "and" between scale and remainder)
+          let total = 0;
+          let current = 0;
+          let countWords = 0;
+          let lastKind = null;
+          let j = i;
+
+          while (j < tokens.length) {
+            const rawT = tokens[j];
+            if (/^\s+$/.test(rawT)) {
+              // Peek ahead
+              const nextT = tokens[j + 1] || '';
+              const nextClean = nextT.replace(/[^a-zA-Z]/g, '');
+              if (nextClean.toLowerCase() === 'and' && j + 3 < tokens.length && wordVal((tokens[j + 3] || '').replace(/[^a-zA-Z]/g, ''))) {
+                j += 2; // skip whitespace + "and"
+                continue;
+              }
+              if (nextClean === nextT && wordVal(nextClean)) {
+                j++;
+                continue;
+              }
+              break;
+            }
+            const wi = rawT.replace(/[^a-zA-Z]/g, '') === rawT ? wordVal(rawT) : null;
+            if (!wi) break;
+
+            // Handle adjacent standalone digits in spoken IP like "eight eight" or "twelve fifty" (12 50 -> 1250)
+            if (wi.kind === 'tens' && lastKind === 'small' && current >= 10 && current <= 19) {
+              current = current * 100 + wi.v;
+            } else if (wi.kind === 'small') {
+              if (lastKind === 'small') break; // keep separate digits separate
+              current += wi.v;
+            } else if (wi.kind === 'tens') {
+              if (lastKind === 'tens') break;
+              current += wi.v;
+            } else if (wi.kind === 'scale') {
+              current = (current || 1) * wi.v;
+              if (wi.v >= 1000) {
+                total += current;
+                current = 0;
+              }
+            }
+            lastKind = wi.kind;
+            countWords++;
+            j++;
+          }
+
+          if (countWords > 0) {
+            out.push(String(total + current));
+            i = j;
+          } else {
+            out.push(tok);
+            i++;
+          }
+        }
+        return out.join('');
+      }
+
+      function normalizeNaturalMathExpr(rawPhrase) {
+        let s = convertSpokenNumbers(rawPhrase).trim();
+        const hasMathLead = /^(?:what(?:'s| is)|whats|how much is|calculate|compute|evaluate|solve)\b/i.test(s);
+        const hasSpokenOps = /\b(?:percent(?:age)?\s+of|plus|minus|times|multiplied\s+by|divided\s+by|square\s+root\s+of|to\s+the\s+power\s+of|squared|cubed)\b/i.test(s) ||
+          /\d+(?:\.\d+)?\s*%\s+of\s+\d/i.test(s);
+
+        if (!hasMathLead && !hasSpokenOps) return null;
+
+        s = s
+          .replace(/^(?:hey|yo|okay|ok|please|can you|could you)\s+/gi, '')
+          .replace(/^(?:what(?:'s| is)|whats|how much is|calculate|compute|evaluate|solve)\s+/i, '')
+          .replace(/[?!.]+$/g, '')
+          .replace(/\b(?:please|for me|equals)\s*$/gi, '')
+          .replace(/\bsquare\s+root\s+of\s+(\d+(?:\.\d+)?|\([^)]+\))/gi, 'sqrt($1)')
+          .replace(/(\d+(?:\.\d+)?)\s*(?:%|percent(?:age)?)\s+of\s+(\d+(?:\.\d+)?|\([^)]+\))/gi, '($1% * $2)')
+          .replace(/\bpercent(?:age)?\b/gi, '%')
+          .replace(/\bmultiplied\s+by\b|\btimes\b|\bx\b(?=\s*\d)/gi, '*')
+          .replace(/\bdivided\s+by\b|\bover\b/gi, '/')
+          .replace(/\bplus\b/gi, '+')
+          .replace(/\bminus\b/gi, '-')
+          .replace(/\bto\s+the\s+power\s+of\b|\braised\s+to\b/gi, '^')
+          .replace(/\bsquared\b/gi, '^2')
+          .replace(/\bcubed\b/gi, '^3')
+          .trim();
+
+        if (!SafeCalc.looksLikeMath(s)) return null;
+        return s;
+      }
+
+      function stripPoliteWrappers(text) {
+        return String(text || '')
+          .trim()
+          .replace(/^(?:hey|yo|hi|hello|okay|ok|assistant)[,\s]+/i, '')
+          .replace(/^(?:please\s+)?(?:can you|could you|would you|will you|i want to|i'd like to|i need you to|go ahead and|let's|lets)\s+/i, '')
+          .replace(/^please\s+/i, '')
+          .replace(/\s+(?:please|for me|right now|thanks|thank you)[.!?]*$/i, '')
+          .replace(/[.!?]+$/g, '')
+          .trim();
+      }
+
+      function tryNaturalLanguageIntent(rawUtterance) {
+        const cleaned = stripPoliteWrappers(rawUtterance);
+        if (!cleaned) return false;
+        const withNums = convertSpokenNumbers(cleaned);
+        const low = withNums.toLowerCase();
+
+        // 1. Bare defanged IOC or bare MD5/SHA1/SHA256 hash pasted directly
+        if (/^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(cleaned) ||
+            /^hxxps?:\/\/\S+$/i.test(cleaned) ||
+            /^\d{1,3}\[\.\]\d{1,3}\[\.\]\d{1,3}\[\.\]\d{1,3}$/.test(cleaned)) {
+          return runVirusTotalFromArgs(cleaned);
+        }
+
+        // 2. Natural-language Math ("what is 18 percent of 1250 plus 45", "15% of 800")
+        const mathExpr = normalizeNaturalMathExpr(cleaned);
+        if (mathExpr) {
+          try {
+            const val = SafeCalc.evaluate(mathExpr, lastCalcAns);
+            const formatted = SafeCalc.formatResult(val);
+            lastCalcAns = val;
+            pushCalcHistory(mathExpr, formatted);
+            addConsoleMessage('assistant', mathExpr + ' = ' + formatted, { copyValue: formatted });
+            return true;
+          } catch (e) { /* continue to other intents */ }
+        }
+
+        // 3. Views, Modes, Theme, Privacy, Vault & Drive Sync
+        let mMode = low.match(/\b(?:switch|change|go|set)(?: mode)? to (work|home)(?: mode)?\b/) || low.match(/^(work|home) mode$/);
+        if (mMode) {
+          setMode(mMode[1]);
+          addConsoleMessage('assistant', 'Switched to ' + (mMode[1] === 'work' ? 'Work' : 'Home') + ' mode.');
+          return true;
+        }
+
+        if (/^(?:open|show|go to|switch to|view) (?:my |the )?(?:notes|notepads|notes studio)$/.test(low)) {
+          setView('notes');
+          addConsoleMessage('assistant', 'Opened Multi-Notepad Notes Studio (' + activeModeData().notes.length + ' notes).');
+          return true;
+        }
+        if (/^(?:open|show|go to|switch to|view) (?:my |the )?(?:workspace|dashboard|tools|board)$/.test(low)) {
+          setView('workspace');
+          addConsoleMessage('assistant', 'Switched to Workspace view.');
+          return true;
+        }
+        if (/^(?:open|show|go to|switch to|back to) (?:the )?chat$/.test(low)) {
+          setView('chat');
+          return true;
+        }
+
+        let mTheme = low.match(/\b(?:turn on|enable|switch to|use|set) (dark|light) (?:mode|theme)\b/) || low.match(/^(dark|light) (?:mode|theme)$/);
+        if (mTheme) {
+          setTheme(mTheme[1]);
+          addConsoleMessage('assistant', 'Switched to ' + mTheme[1] + ' theme.');
+          return true;
+        }
+        if (/\b(?:toggle|switch|change) (?:the )?theme\b/.test(low)) {
+          toggleTheme();
+          addConsoleMessage('assistant', 'Switched to ' + el.html.getAttribute('data-theme') + ' theme.');
+          return true;
+        }
+
+        if (/\b(?:turn off|disable|remove) (?:privacy|blur)\b/.test(low) || /^unblur(?: screen)?$/.test(low)) {
+          setPrivacy(false);
+          addConsoleMessage('assistant', 'Privacy blur disabled.');
+          return true;
+        }
+        if (/\b(?:turn on|enable) (?:privacy|blur)\b/.test(low) || /^(?:blur|hide) (?:my |the )?(?:screen|data|links|workspace)$/.test(low)) {
+          setPrivacy(true);
+          addConsoleMessage('assistant', 'Privacy blur enabled.');
+          return true;
+        }
+
+        if (/^(?:lock)(?: (?:my |the )?(?:work|work mode|vault|workspace|screen|assistant))?$/.test(low)) {
+          if (!vaultMeta.enabled) {
+            openVaultModal();
+            addConsoleMessage('assistant', 'Opened AES-256-GCM Vault setup so you can set a Work PIN/passphrase.');
+          } else {
+            lockWorkNow(false);
+          }
+          return true;
+        }
+        if (/\b(?:open|configure|set up|setup|manage) (?:my |the )?vault\b/.test(low)) {
+          openVaultModal();
+          return true;
+        }
+
+        if (/\b(?:pull|fetch|download|load) (?:my )?(?:data |updates |changes )?(?:from )?(?:google )?drive\b/.test(low)) {
+          pullFromDrive(false, true);
+          return true;
+        }
+        if (/\b(?:push|save|upload|back ?up) (?:my )?(?:data |workspace |changes )?to (?:google )?drive\b/.test(low)) {
+          pushToDrive(false);
+          return true;
+        }
+        if (/^(?:sync|synchronize)(?: (?:with |my )?(?:google )?drive)?$/.test(low)) {
+          if (!syncConfig.url || !syncConfig.token) {
+            openSyncModal();
+            addConsoleMessage('assistant', 'Opened Drive Sync settings.');
+          } else {
+            smartSyncDrive();
+          }
+          return true;
+        }
+        if (/\b(?:export|download) (?:my )?(?:backup|json|pa-data)\b/.test(low)) {
+          exportDataJson();
+          return true;
+        }
+        if (/^(?:clear|wipe) (?:the )?(?:chat|console|messages|history)$/.test(low)) {
+          el.consoleFeed.textContent = '';
+          renderWelcomeCardIfEmpty();
+          return true;
+        }
+
+        // 4. VirusTotal IOC Check ("check 8 dot 8 dot 8 dot 8 on virustotal", "scan evil.com", "is 1.1.1.1 safe")
+        const isVtIntent = /\b(?:virustotal|virus total|\bvt\b)\b/.test(low) ||
+          /^(?:check|scan|inspect|analyze|lookup|look up)\s+/.test(low) ||
+          /^is\s+.+\s+(?:safe|malicious|clean|suspicious)$/.test(low);
+        if (isVtIntent && !/\b(?:tasks?|todos?|notes?|notepads?|routines?|timer)\b/.test(low)) {
+          // Collapse spoken "dot" / "point" between alphanumeric chunks ("8 dot 8 dot 8 dot 8" -> "8.8.8.8", "evil dot com" -> "evil.com")
+          let iocCandidate = withNums;
+          for (let pass = 0; pass < 5; pass++) {
+            iocCandidate = iocCandidate.replace(/([a-zA-Z0-9-]+)\s+(?:dot|point)\s+([a-zA-Z0-9-]+)/gi, '$1.$2');
+          }
+          iocCandidate = iocCandidate
+            .replace(/^(?:is|check|scan|inspect|analyze|lookup|look up)\s+(?:if\s+|whether\s+)?(?:this\s+)?(?:ip\s+address|ip|url|domain|hash|address|site|link)?\s*/i, '')
+            .replace(/\s+(?:on|in|with|using|via)\s+(?:virustotal|virus total|vt)\b.*$/i, '')
+            .replace(/\s+(?:is\s+)?(?:safe|malicious|clean|suspicious)\b.*$/i, '')
+            .trim();
+
+          if (iocCandidate && (/[.:/]/.test(iocCandidate) || /^[a-f0-9]{32,64}$/i.test(iocCandidate))) {
+            return runVirusTotalFromArgs(iocCandidate);
+          }
+        }
+
+        // 5. Focus Timer & Break Intents
+        if (/\b(?:pause|stop|hold|freeze) (?:the |my )?(?:focus |break )?timer\b/.test(low)) {
+          pauseTimer();
+          addConsoleMessage('assistant', 'Timer paused at ' + formatTimerDigits(timerRemainingSec) + '.');
+          return true;
+        }
+        if (/\b(?:reset|restart|cancel) (?:the |my )?(?:focus |break )?timer\b/.test(low)) {
+          resetTimer();
+          addConsoleMessage('assistant', 'Timer reset to ' + formatTimerDigits(timerRemainingSec) + '.');
+          return true;
+        }
+
+        let mBreak = low.match(/\b(?:take|start|set) (?:a )?(?:(\d+)\s*(?:min(?:ute)?s?|m)\s*)?(short |long )?break\b/) ||
+                     low.match(/\bbreak (?:timer )?(?:for )?(\d+)\s*(?:min(?:ute)?s?|m)\b/);
+        if (mBreak) {
+          const mins = mBreak[1] ? Number(mBreak[1]) : (mBreak[2] && mBreak[2].trim() === 'long' ? 15 : 5);
+          if (mins >= 1 && mins <= 180) {
+            setTimerMinutes(mins, 'Break');
+            startTimer();
+            addConsoleMessage('assistant', 'Started ' + mins + '-minute break timer.');
+            return true;
+          }
+        }
+
+        let mTimer = low.match(/\b(?:set|start|run|begin) (?:a |the |my )?(?:focus |pomodoro )?(?:timer|session|countdown)(?: for| to)? (\d+)\s*(hour|hours|hr|hrs|h|minute|minutes|min|mins|m)?\b/) ||
+                     low.match(/\b(?:set|start|run|begin) (?:a )?(\d+)\s*(hour|hours|hr|hrs|h|minute|minutes|min|mins|m) (?:focus |pomodoro )?(?:timer|session|countdown)\b/) ||
+                     low.match(/^(?:focus|timer) (?:for )?(\d+)\s*(hour|hours|hr|hrs|h|minute|minutes|min|mins|m)?$/) ||
+                     low.match(/^(\d+)\s*(hour|hours|hr|hrs|h|minute|minutes|min|mins|m) (?:focus |pomodoro )?(?:timer|session)$/);
+        if (mTimer) {
+          let mins = Number(mTimer[1]);
+          const unit = (mTimer[2] || 'm').toLowerCase();
+          if (unit.startsWith('h')) mins = mins * 60;
+          if (mins >= 1 && mins <= 180) {
+            setTimerMinutes(mins, 'Focus');
+            startTimer();
+            addConsoleMessage('assistant', 'Started ' + mins + '-minute focus timer.');
+            return true;
+          }
+        }
+        if (/^(?:start|resume|continue|unpause) (?:the |my )?(?:focus )?timer$/.test(low)) {
+          startTimer();
+          addConsoleMessage('assistant', 'Focus timer running (' + formatTimerDigits(timerRemainingSec) + ').');
+          return true;
+        }
+
+        // 6. Multi-Notepad Notes Studio & Quick Scratchpad Intents
+        let mNewNote = cleaned.match(/^(?:create|make|new|add|start) (?:a )?(?:new )?(?:note|notepad) (?:called|named|titled) ["']?([^"']+?)["']?(?:\s+(?:saying|with|that says|about|body|content)[:\s]+([\s\S]+))?$/i);
+        if (mNewNote) {
+          const nTitle = mNewNote[1].trim();
+          const nBody = mNewNote[2] ? ('# ' + nTitle + '\n\n' + mNewNote[2].trim() + '\n') : ('# ' + nTitle + '\n\n');
+          createNewNote(nTitle, nBody, 'voice');
+          addConsoleMessage('assistant', 'Created notepad "' + nTitle + '" in Notes Studio.', {
+            buttons: [{ label: 'Open in Notes Studio', onClick: function () { setView('notes'); } }]
+          });
+          return true;
+        }
+
+        let mPad = cleaned.match(/^(?:write|add|put|append|jot(?: down)?|save) (?:in(?:to)?|to|on) (?:my |the )?scratchpad[:\s]+([\s\S]+)$/i) ||
+                   cleaned.match(/^jot down[:\s]+([\s\S]+)$/i);
+        if (mPad && mPad[1].trim()) {
+          const modeObj = activeModeData();
+          const stamp = formatTimeNow();
+          const prefix = modeObj.scratchpad && !modeObj.scratchpad.endsWith('\n') ? '\n' : '';
+          modeObj.scratchpad = (modeObj.scratchpad || '') + prefix + '- [' + stamp + '] ' + mPad[1].trim() + '\n';
+          saveState();
+          renderScratchpad();
+          addConsoleMessage('assistant', 'Added to Quick Scratchpad: "' + mPad[1].trim() + '"', {
+            buttons: [{ label: 'Open Scratchpad', onClick: function () { setView('workspace'); setActiveTab('scratchpad'); } }]
+          });
+          return true;
+        }
+
+        let mAppendNote = cleaned.match(/^(?:take a note|note down|make a note|write a note|add a note|remember that)(?: saying| that)?[:\s]+([\s\S]+)$/i);
+        if (mAppendNote && mAppendNote[1].trim()) {
+          ensureActiveNote();
+          const targetNote = getActiveNote();
+          if (targetNote) {
+            const stamp = formatTimeNow();
+            const prefix = targetNote.body && !targetNote.body.endsWith('\n') ? '\n' : '';
+            targetNote.body += prefix + '- [' + stamp + '] ' + mAppendNote[1].trim() + '\n';
+            targetNote.updatedAt = new Date().toISOString();
+            saveState();
+            renderNotesStudio();
+            addConsoleMessage('assistant', 'Appended to notepad "' + targetNote.title + '".', {
+              buttons: [{ label: 'View Note', onClick: function () { setView('notes'); } }]
+            });
+            return true;
+          }
+        }
+
+        // 7. Tasks (List, Complete, Add with natural priority)
+        if (/^(?:show|list|view|check|what are|read) (?:my |all |the |open |active )?(?:tasks|todos|to-dos|to do list)$/.test(low)) {
+          const tasks = activeModeData().tasks;
+          if (!tasks.length) {
+            addConsoleMessage('assistant', 'No tasks in ' + currentMode + ' mode.');
+          } else {
+            const lines = tasks.map(function (t, idx) {
+              return (idx + 1) + '. [' + (t.done ? 'x' : ' ') + '] (' + t.priority + ') ' + t.text;
+            }).join('\n');
+            addConsoleMessage('assistant', currentMode.toUpperCase() + ' tasks:', {
+              pre: lines,
+              buttons: [{ label: 'Open Tasks', onClick: function () { setView('workspace'); setActiveTab('tasks'); } }]
+            });
+          }
+          return true;
+        }
+
+        let mDoneTask = withNums.match(/^(?:mark |set )?(?:task |todo )?#?(\d+)(?: as)? (?:done|complete|completed|finished)$/i) ||
+                        withNums.match(/^(?:complete|finish|check off|mark done) (?:task |todo )?#?(.+)$/i);
+        if (mDoneTask) {
+          const arg = mDoneTask[1].trim();
+          const tasks = activeModeData().tasks;
+          const idx = Number(arg);
+          const target = (Number.isInteger(idx) && idx >= 1 && idx <= tasks.length)
+            ? tasks[idx - 1]
+            : tasks.find(function (t) { return !t.done && t.text.toLowerCase().indexOf(arg.toLowerCase()) !== -1; });
+          if (target) {
+            target.done = true;
+            saveState();
+            renderTasks();
+            addConsoleMessage('assistant', 'Completed: ' + target.text);
+            return true;
+          }
+        }
+
+        let mAddTask = cleaned.match(/^(?:remind me(?:\s+high priority|\s+low priority|\s+urgent)?\s+to|add (?:a )?(?:new )?(?:(?:high|low|medium|med|urgent|important|critical) (?:priority )?)?(?:task|todo|to-do)(?: to|:)?|new (?:task|todo)(?::)?|i need to)\s+([\s\S]+)$/i);
+        if (mAddTask) {
+          let taskBody = mAddTask[1].trim();
+          let prio = 'med';
+          if (/\b(?:high priority|urgent|critical|important|!high)\b/i.test(cleaned)) prio = 'high';
+          else if (/\b(?:low priority|whenever|!low)\b/i.test(cleaned)) prio = 'low';
+          taskBody = taskBody
+            .replace(/\s*(?:with\s+|at\s+|as\s+)?(?:high|low|medium|med)\s+priority\b/gi, '')
+            .replace(/\s*\b(?:!high|!low|!med)\b/gi, '')
+            .trim();
+          if (taskBody) {
+            addTask(taskBody, prio);
+            addConsoleMessage('assistant', 'Added ' + currentMode + ' task [' + prio + ']: ' + taskBody);
+            return true;
+          }
+        }
+
+        // 8. Routines & Saved Links Fuzzy Launch ("start work", "open my AI tools", "launch SOC console", "open claude")
+        if (/^(?:show|list|what are) (?:my |the )?routines$/.test(low)) {
+          const modeObj = activeModeData();
+          const defCount = modeObj.links.filter(function (l) { return l.startRoutine; }).length;
+          const btns = [{ label: (currentMode === 'work' ? 'Work Start' : 'Home Start') + ' (' + defCount + ')', onClick: function () { runStartRoutine(currentMode); } }];
+          modeObj.routines.forEach(function (r) {
+            btns.push({ label: r.name + ' \u00b7 /' + r.command + ' (' + r.linkIds.length + ')', onClick: function () { runCustomRoutine(r); } });
+          });
+          addConsoleMessage('assistant', 'Available launch routines:', { buttons: btns });
+          return true;
+        }
+
+        if (/^(?:start|begin|launch|run|open) (?:my )?work(?:\s+(?:day|links|routine|apps|tabs|workspace))?$/.test(low)) {
+          runStartRoutine('work');
+          return true;
+        }
+        if (/^(?:start|begin|launch|run|open) (?:my )?home(?:\s+(?:links|routine|apps|tabs|workspace))?$/.test(low)) {
+          runStartRoutine('home');
+          return true;
+        }
+
+        let mLaunchTarget = low.match(/^(?:start|launch|run|open|go to) (?:my |the )?(.+)$/);
+        if (mLaunchTarget) {
+          const targetPhrase = mLaunchTarget[1]
+            .replace(/\s+(?:routine|tools|apps|links|tabs|workspace|console)$/i, '')
+            .trim();
+
+          // Check custom routines by name or command keyword
+          const routineHit = activeModeData().routines.find(function (r) {
+            const rCmdBase = r.command.toLowerCase().replace(/\s+start$/, '').trim();
+            const rNameLow = r.name.toLowerCase();
+            return r.command.toLowerCase() === targetPhrase ||
+              rCmdBase === targetPhrase ||
+              rNameLow === targetPhrase ||
+              rNameLow.indexOf(targetPhrase) !== -1 ||
+              targetPhrase.indexOf(rCmdBase) !== -1;
+          });
+          if (routineHit) {
+            runCustomRoutine(routineHit);
+            return true;
+          }
+
+          // Check link category match
+          const catMatches = activeModeData().links.filter(function (l) {
+            return l.category && l.category.toLowerCase() === targetPhrase;
+          });
+          if (catMatches.length > 0) {
+            launchLinksGroup(catMatches, targetPhrase.toUpperCase());
+            return true;
+          }
+
+          // Check individual saved link
+          const linkHit = activeModeData().links.find(function (l) {
+            return l.title.toLowerCase().indexOf(targetPhrase) !== -1 ||
+              targetPhrase.indexOf(l.title.toLowerCase()) !== -1 ||
+              l.url.toLowerCase().indexOf(targetPhrase) !== -1;
+          });
+          if (linkHit) {
+            const win = window.open(linkHit.url, '_blank', 'noopener,noreferrer');
+            addConsoleMessage(
+              'assistant',
+              win ? ('Opened ' + linkHit.title + '.') : ('Pop-up blocked for ' + linkHit.title + '. Tap below:'),
+              { links: [linkHit] }
+            );
+            return true;
+          }
+        }
+
+        // 9. Snippets ("copy my triage snippet", "copy status update")
+        let mSnip = low.match(/^(?:copy|get|grab|use) (?:my |the )?(?:snippet )?(.+?)(?:\s+(?:snippet|template))?$/);
+        if (mSnip) {
+          const sq = mSnip[1].trim();
+          const snipHit = activeModeData().snippets.find(function (s) {
+            return s.title.toLowerCase().indexOf(sq) !== -1 ||
+              (s.tag && s.tag.toLowerCase().indexOf(sq) !== -1);
+          });
+          if (snipHit) {
+            copyText(snipHit.body, 'Snippet "' + snipHit.title + '"');
+            addConsoleMessage('assistant', 'Copied snippet "' + snipHit.title + '":', { pre: snipHit.body });
+            return true;
+          }
+        }
+
+        return false;
+      }
+
+      // Browser Web Speech API Voice Recognition Controller
+      let speechRec = null;
+      let isListeningVoice = false;
+
+      function toggleVoiceRecognition() {
+        const SpeechRecCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecCtor) {
+          showToast('Voice recognition requires Chrome, Edge, or Safari. You can still type natural sentences!');
+          return;
+        }
+
+        if (isListeningVoice && speechRec) {
+          speechRec.stop();
+          return;
+        }
+
+        if (!speechRec) {
+          speechRec = new SpeechRecCtor();
+          speechRec.continuous = false;
+          speechRec.interimResults = true;
+          speechRec.lang = 'en-US';
+
+          let finalTranscript = '';
+
+          speechRec.onstart = function () {
+            isListeningVoice = true;
+            finalTranscript = '';
+            el.micBtn.classList.add('listening');
+            el.cmdInput.placeholder = 'Listening… speak a command like "set a 20 minute timer"';
+          };
+
+          speechRec.onresult = function (event) {
+            let interim = '';
+            finalTranscript = '';
+            for (let i = 0; i < event.results.length; i++) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalTranscript += transcript;
+              else interim += transcript;
+            }
+            el.cmdInput.value = (finalTranscript || interim).trim();
+            el.cmdInput.dispatchEvent(new Event('input'));
+          };
+
+          speechRec.onerror = function (event) {
+            isListeningVoice = false;
+            el.micBtn.classList.remove('listening');
+            el.cmdInput.placeholder = "Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'...";
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              showToast('Microphone permission denied. Allow mic access in browser site settings.');
+            } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+              showToast('Voice error: ' + event.error);
+            }
+          };
+
+          speechRec.onend = function () {
+            isListeningVoice = false;
+            el.micBtn.classList.remove('listening');
+            el.cmdInput.placeholder = "Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'...";
+            const spoken = el.cmdInput.value.trim();
+            if (spoken) {
+              el.cmdInput.value = '';
+              el.cmdCalcPreview.classList.remove('visible');
+              closeSlashMenu();
+              executeCommand(spoken);
+            }
+          };
+        }
+
+        try {
+          if (currentView !== 'chat') setView('chat');
+          speechRec.start();
+        } catch (err) {
+          isListeningVoice = false;
+          el.micBtn.classList.remove('listening');
+        }
       }
 
       function renderQuickChips() {
@@ -6757,6 +7412,8 @@
           updateSlashMenu();
         });
 
+        el.micBtn.addEventListener('click', toggleVoiceRecognition);
+
         el.clearConsoleBtn.addEventListener('click', function () {
           el.consoleFeed.textContent = '';
           renderWelcomeCardIfEmpty();
@@ -6782,12 +7439,13 @@
           updateSlashMenu();
           const v = el.cmdInput.value.trim();
           const normalized = v.startsWith('/') ? v.slice(1).trim() : v;
-          const isCalc = v.startsWith('=') || normalized.toLowerCase().startsWith('calc ') || (!v.startsWith('/') && SafeCalc.looksLikeMath(v));
+          const nlMath = (!v.startsWith('/') && !v.startsWith('=')) ? normalizeNaturalMathExpr(v) : null;
+          const isCalc = v.startsWith('=') || normalized.toLowerCase().startsWith('calc ') || nlMath || (!v.startsWith('/') && SafeCalc.looksLikeMath(v));
           if (!isCalc) {
             el.cmdCalcPreview.classList.remove('visible');
             return;
           }
-          const expr = normalized.toLowerCase().startsWith('calc ') ? normalized.slice(5).trim() : v.replace(/^=\s*/, '');
+          const expr = nlMath || (normalized.toLowerCase().startsWith('calc ') ? normalized.slice(5).trim() : v.replace(/^=\s*/, ''));
           try {
             const res = SafeCalc.evaluate(expr, lastCalcAns);
             el.cmdCalcPreview.textContent = '= ' + SafeCalc.formatResult(res);
@@ -7250,6 +7908,7 @@
             else if (k === 'p') { e.preventDefault(); setPrivacy(!uiPrefs.privacy); }
             else if (k === 't') { e.preventDefault(); toggleTheme(); }
             else if (k === 'k') { e.preventDefault(); setView('chat'); el.cmdInput.focus(); }
+            else if (k === 's') { e.preventDefault(); toggleVoiceRecognition(); }
           }
         });
       }

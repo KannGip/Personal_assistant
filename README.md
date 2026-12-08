@@ -13,6 +13,7 @@ A chat-first, single-file, strictly CSP-safe **Portable Assistant** (`index.html
 ## Key Features
 
 - **Chat-First Layout + View Toggle (`Chat | Workspace | Notes`):** Opens directly into a full-screen messenger-style chat view (`Alt+1` / `Alt+2` / `Alt+3` or `Alt+V`) with a **live Mini-Timer pill** in the header and sticky bottom command dock.
+- **Voice Mic & Natural-Language Speech Engine (`0 MB`, offline-capable):** Tap the Mic button (`Alt+S` or `/voice`) or type natural sentences (*"set a focus timer for twenty five minutes"*, *"check eight dot eight dot eight dot eight on VirusTotal"*, *"remind me high priority to review alerts"*, *"what is eighteen percent of twelve fifty plus forty five"*) mapped directly to assistant capabilities.
 - **Slash-Command Autocomplete (`/` Menu) & Custom Routines:** Type `/` (or tap the `/` button) to browse and autocomplete commands and custom routines (e.g., `work start`, `ai start`, `soc start`, `comms`).
 - **VirusTotal IOC Lookup (`/check` / `/vt`):** Run `/check <ip|domain|url|hash>` (supports defanged IOCs like `8[.]8[.]8[.]8` or `hxxps://...`, backticks, and MD5/SHA-1/SHA-256 hashes) to open the exact VirusTotal report and copy defanged indicators.
 - **Multi-Notepad Notes Studio + Quick Scratchpad:** Dedicated multi-notepad **Notes** view with search, `#tag` filters, pinned notes, interactive CSP-safe Markdown checklists (`Write` / `Preview`), and `.md` export — alongside the fast throwaway **Quick Scratchpad** in Workspace (with 1-click **Save to Notes**).
