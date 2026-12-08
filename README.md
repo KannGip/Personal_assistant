@@ -17,6 +17,7 @@ A chat-first, single-file, strictly CSP-safe **Portable Assistant** (`index.html
 - **Multi-Notepad Notes Studio + Quick Scratchpad:** Dedicated multi-notepad **Notes** view with search, `#tag` filters, pinned notes, interactive CSP-safe Markdown checklists (`Write` / `Preview`), and `.md` export — alongside the fast throwaway **Quick Scratchpad** in Workspace (with 1-click **Save to Notes**).
 - **CSP-Safe Inline Calculator:** Recursive-descent math parser (`= (1250*18%)+sqrt(144)`), supporting `%`, `^`, implicit multiplication (`2pi`), `ans`, and math functions.
 - **Focus Timer, Tasks & Snippets:** Header quick-timer popover + SVG ring, priority tasks, and searchable one-click copy snippets.
+- **Zero-Lag Auto-Pull & Non-Destructive 3-Way Sync:** Auto-pulls changes on tab focus / phone wake and lightweight `ping` timestamp checks (paused when tab is hidden), merging notes, scratchpads, tasks, links, and routines across devices without overwriting previous `pa-data.json` data.
 - **Mobile & PWA Ready:** Installable via *Add to Home Screen* (`manifest.webmanifest`), bottom chat bar with safe-area padding, and `16px` mobile inputs to prevent iOS Safari tap-zoom.
 
 ## Google Apps Script Sync Setup (60 seconds)
