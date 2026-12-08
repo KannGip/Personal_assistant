@@ -2720,8 +2720,28 @@
 
           <label class="checkbox-row">
             <input type="checkbox" id="autoSyncCheck">
-            <span>Auto-push changes to Google Drive (debounced 2.5s)</span>
+            <span>Auto-push local edits to Google Drive (debounced 2.5s)</span>
           </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoPullCheck">
+            <span>Auto-pull remote changes without reloading (pauses when tab is hidden)</span>
+          </label>
+
+          <div class="field">
+            <label for="autoPullIntervalSelect">Auto-pull check frequency</label>
+            <select id="autoPullIntervalSelect" class="select">
+              <option value="60">On tab focus + every 1 min (Recommended &middot; near-zero battery/CPU)</option>
+              <option value="30">On tab focus + every 30 sec</option>
+              <option value="120">On tab focus + every 2 min</option>
+              <option value="300">On tab focus + every 5 min</option>
+              <option value="0">On tab focus / phone wake only (no background timer)</option>
+            </select>
+          </div>
+
+          <p style="font-size:11.5px; color:var(--text-muted);">
+            Non-destructive merge enabled: syncing merges notes, scratchpads, tasks, links, and routines across devices instead of overwriting previous data.
+          </p>
 
           <div class="btn-row">
             <button type="button" class="btn btn-primary btn-sm" id="saveSyncConfigBtn">Save Config</button>
@@ -2819,8 +2839,8 @@
         '      try {',
         '        const now = new Date().toISOString();',
         '        const content = JSON.stringify(Object.assign({}, body.data, { updatedAt: now }), null, 2);',
-        '        if (file) file.setContent(content); else folder.createFile(CONFIG.FILE_NAME, content, MimeType.PLAIN_TEXT);',
-        '        return jsonResponse({ ok: true, savedAt: now });',
+        '        const saved = file ? file.setContent(content) : folder.createFile(CONFIG.FILE_NAME, content, MimeType.PLAIN_TEXT);',
+        '        return jsonResponse({ ok: true, savedAt: now, lastUpdated: saved ? saved.getLastUpdated().toISOString() : now });',
         '      } finally { lock.releaseLock(); }',
         '    }',
         '    return jsonResponse({ ok: false, error: "Unknown action" });',
@@ -3278,9 +3298,15 @@
       let slashMatches = [];
       let slashActiveIdx = 0;
 
-      // Sync timers
+      // Sync timers & non-destructive merge tracking
       let autoSyncTimer = null;
+      let autoPullTimer = null;
       let syncBusy = false;
+      let lastPingCheckAt = 0;
+      let lastTypingAt = 0;
+      let localDirtySinceSync = false;
+      let lastSyncedSnapshot = null;
+      const deletedItemIds = new Set();
 
       // Focus timer runtime
       const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
@@ -3292,6 +3318,10 @@
 
       function uid(prefix) {
         return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function cloneDeep(obj) {
+        return obj ? JSON.parse(JSON.stringify(obj)) : null;
       }
 
       function isSafeHttpUrl(url) {
@@ -3329,11 +3359,12 @@
       }
 
       function normalizeModeData(m, fallback) {
-        if (!m || typeof m !== 'object') return fallback;
+        if (!m || typeof m !== 'object') return cloneDeep(fallback);
         const now = new Date().toISOString();
-        let notes = Array.isArray(m.notes)
+        const hadNotesField = Array.isArray(m.notes);
+        let notes = hadNotesField
           ? m.notes.filter(function (n) { return n && typeof n.title === 'string'; }).map(function (n) {
-              return {
+              return Object.assign({}, n, {
                 id: n.id || uid('n'),
                 title: n.title || 'Untitled',
                 tag: typeof n.tag === 'string' ? n.tag : '',
@@ -3341,24 +3372,24 @@
                 body: typeof n.body === 'string' ? n.body : '',
                 createdAt: n.createdAt || now,
                 updatedAt: n.updatedAt || now
-              };
+              });
             })
           : [];
-        if (notes.length === 0 && fallback && Array.isArray(fallback.notes) && fallback.notes.length > 0) {
-          notes = JSON.parse(JSON.stringify(fallback.notes));
+        if (!hadNotesField && fallback && Array.isArray(fallback.notes) && fallback.notes.length > 0) {
+          notes = cloneDeep(fallback.notes);
         }
         const routines = Array.isArray(m.routines)
           ? m.routines.filter(function (r) { return r && typeof r.name === 'string' && typeof r.command === 'string'; }).map(function (r) {
-              return {
+              return Object.assign({}, r, {
                 id: r.id || uid('r'),
                 name: r.name.trim(),
                 command: r.command.trim().toLowerCase().replace(/^\/+/, ''),
                 linkIds: Array.isArray(r.linkIds) ? r.linkIds : []
-              };
+              });
             })
           : [];
 
-        return {
+        return Object.assign({}, m, {
           links: Array.isArray(m.links) ? m.links.filter(isValidLinkObj) : [],
           routines: routines,
           tasks: Array.isArray(m.tasks) ? m.tasks.filter(function (t) { return t && typeof t.text === 'string'; }) : [],
@@ -3366,23 +3397,25 @@
           notes: notes,
           snippets: Array.isArray(m.snippets) ? m.snippets.filter(function (s) { return s && typeof s.title === 'string'; }) : [],
           sessionsCompleted: Number.isFinite(m.sessionsCompleted) ? m.sessionsCompleted : 0
-        };
+        });
       }
 
       function normalizeState(raw) {
         const def = createDefaultState();
         if (!raw || typeof raw !== 'object') return def;
-        return {
+        const out = Object.assign({}, raw, {
           schemaVersion: 2,
           updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : def.updatedAt,
           settings: Object.assign({}, def.settings, raw.settings || {}, {
             pomodoro: Object.assign({}, def.settings.pomodoro, (raw.settings && raw.settings.pomodoro) || {})
           }),
-          modes: {
+          modes: Object.assign({}, raw.modes || {}, {
             work: normalizeModeData(raw.modes && raw.modes.work, def.modes.work),
             home: normalizeModeData(raw.modes && raw.modes.home, def.modes.home)
-          }
-        };
+          })
+        });
+        delete out.workEncrypted;
+        return out;
       }
 
       function loadInitialState() {
@@ -3407,16 +3440,20 @@
       function loadSyncConfig() {
         try {
           const raw = localStorage.getItem(STORAGE_SYNC_KEY);
-          if (!raw) return { url: '', token: '', autoSync: false, lastSyncedAt: null };
+          if (!raw) return { url: '', token: '', autoSync: false, autoPull: true, autoPullSec: 60, lastSyncedAt: null, lastRemoteUpdated: null };
           const p = JSON.parse(raw);
+          const pullSec = Number(p.autoPullSec);
           return {
             url: typeof p.url === 'string' ? p.url : '',
             token: typeof p.token === 'string' ? p.token : '',
             autoSync: Boolean(p.autoSync),
-            lastSyncedAt: p.lastSyncedAt || null
+            autoPull: p.autoPull !== false,
+            autoPullSec: Number.isFinite(pullSec) && pullSec >= 0 ? pullSec : 60,
+            lastSyncedAt: p.lastSyncedAt || null,
+            lastRemoteUpdated: p.lastRemoteUpdated || null
           };
         } catch (e) {
-          return { url: '', token: '', autoSync: false, lastSyncedAt: null };
+          return { url: '', token: '', autoSync: false, autoPull: true, autoPullSec: 60, lastSyncedAt: null, lastRemoteUpdated: null };
         }
       }
 
@@ -3446,6 +3483,9 @@
 
       function saveState(triggerAutoSync) {
         state.updatedAt = new Date().toISOString();
+        if (triggerAutoSync !== false) {
+          localDirtySinceSync = true;
+        }
         saveQueue = saveQueue.then(async function () {
           try {
             if (vaultMeta.enabled) {
@@ -3668,6 +3708,8 @@
         syncUrlInput: document.getElementById('syncUrlInput'),
         syncTokenInput: document.getElementById('syncTokenInput'),
         autoSyncCheck: document.getElementById('autoSyncCheck'),
+        autoPullCheck: document.getElementById('autoPullCheck'),
+        autoPullIntervalSelect: document.getElementById('autoPullIntervalSelect'),
         saveSyncConfigBtn: document.getElementById('saveSyncConfigBtn'),
         testSyncBtn: document.getElementById('testSyncBtn'),
         pullSyncBtn: document.getElementById('pullSyncBtn'),
@@ -4761,6 +4803,7 @@
           delB.title = 'Delete routine';
           delB.textContent = '×';
           delB.addEventListener('click', function () {
+            if (routine.id) deletedItemIds.add(routine.id);
             modeObj.routines.splice(idx, 1);
             saveState();
             renderRoutines();
@@ -4935,6 +4978,7 @@
           delBtn.className = 'btn btn-ghost btn-sm';
           delBtn.textContent = '×';
           delBtn.addEventListener('click', function () {
+            if (link.id) deletedItemIds.add(link.id);
             modeObj.links.splice(idx, 1);
             saveState();
             renderLinks();
@@ -5485,6 +5529,7 @@
           del.className = 'btn btn-ghost btn-sm';
           del.textContent = '×';
           del.addEventListener('click', function () {
+            if (task.id) deletedItemIds.add(task.id);
             const list = activeModeData().tasks;
             const idx = list.indexOf(task);
             if (idx !== -1) list.splice(idx, 1);
@@ -5572,6 +5617,7 @@
           delBtn.className = 'btn btn-ghost btn-sm';
           delBtn.textContent = '×';
           delBtn.addEventListener('click', function () {
+            if (snip.id) deletedItemIds.add(snip.id);
             const list = activeModeData().snippets;
             const idx = list.indexOf(snip);
             if (idx !== -1) list.splice(idx, 1);
@@ -5687,8 +5733,173 @@
       }
 
       /* =======================================================================
-         GOOGLE DRIVE SYNC (PLAINTEXT + AES-256-GCM ENCRYPTED SUPPORT)
+         GOOGLE DRIVE SYNC (NON-DESTRUCTIVE MERGE + LIGHTWEIGHT AUTO-PULL + AES-GCM)
          ======================================================================= */
+      function isDefaultStarterScratchpad(str) {
+        const s = String(str || '').trim();
+        if (!s) return true;
+        return (
+          s.indexOf('Fast throwaway jotting pad. Use Notes Studio above') !== -1 ||
+          s.indexOf('Connect Google Drive Sync or import pa-data.json') !== -1 ||
+          s.indexOf('Private workspace synced with Google Drive folder PA.') !== -1 ||
+          s.indexOf('Fast jotting pad synced with Google Drive folder PA.') !== -1 ||
+          s === '# Quick Home Scratchpad\n\nErrands, quick links, and reminders.' ||
+          s === '# Home Scratchpad\n\nPersonal notes, reading list, and weekend ideas.' ||
+          s === '# Quick Home Scratchpad\n\nPersonal notes, errands, and reminders.'
+        );
+      }
+
+      function isDefaultStarterNoteId(id) {
+        return id === 'wn-default-1' || id === 'hn-default-1' || id === 'hn-default-2';
+      }
+
+      function mergeScratchpadText(basePad, remotePad, localPad) {
+        const r = typeof remotePad === 'string' ? remotePad : '';
+        const l = typeof localPad === 'string' ? localPad : '';
+        const b = typeof basePad === 'string' ? basePad : null;
+
+        if (r === l || r.trim() === l.trim()) return l || r;
+        if (b !== null) {
+          if (l === b) return r; // Local didn't touch scratchpad; take remote update
+          if (r === b) return l; // Remote didn't touch scratchpad; keep local edit
+        }
+        const lIsDef = isDefaultStarterScratchpad(l);
+        const rIsDef = isDefaultStarterScratchpad(r);
+        if (lIsDef && !rIsDef) return r;
+        if (rIsDef && !lIsDef) return l;
+        if (!r.trim()) return l;
+        if (!l.trim()) return r;
+        if (l.indexOf(r.trim()) !== -1) return l;
+        if (r.indexOf(l.trim()) !== -1) return r;
+        // True concurrent edit on two devices: preserve both so zero text is ever lost
+        return l.replace(/\s+$/, '') + '\n\n--- [Synced from Drive] ---\n' + r;
+      }
+
+      function mergeCollectionById(baseArr, remoteArr, localArr, deletedSet, opts) {
+        const options = opts || {};
+        const bList = Array.isArray(baseArr) ? baseArr : [];
+        const rList = Array.isArray(remoteArr) ? remoteArr : [];
+        const lList = Array.isArray(localArr) ? localArr : [];
+
+        const bMap = {};
+        const rMap = {};
+        const lMap = {};
+        bList.forEach(function (item) { if (item && item.id) bMap[item.id] = item; });
+        rList.forEach(function (item) { if (item && item.id) rMap[item.id] = item; });
+        lList.forEach(function (item) { if (item && item.id) lMap[item.id] = item; });
+
+        const hasRealRemoteNotes = options.dropDefaultStarterNotes && rList.some(function (n) {
+          return n && !isDefaultStarterNoteId(n.id);
+        });
+
+        const seen = {};
+        const merged = [];
+        const conflictExtras = [];
+
+        // Keep local ordering first, merging items present in both
+        lList.forEach(function (loc) {
+          if (!loc || !loc.id) return;
+          const id = loc.id;
+          seen[id] = true;
+          const rem = rMap[id];
+          const bas = bMap[id];
+
+          if (!rem) {
+            // If local only has unedited default starter notes while Drive already has real user notes, skip starter placeholder
+            if (hasRealRemoteNotes && isDefaultStarterNoteId(id) && !bas) return;
+            // If item existed in baseSnapshot and disappeared from remote, remote deleted it (unless edited locally)
+            if (bas && JSON.stringify(loc) === JSON.stringify(bas)) return;
+            merged.push(cloneDeep(loc));
+            return;
+          }
+
+          const locStr = JSON.stringify(loc);
+          const remStr = JSON.stringify(rem);
+          if (locStr === remStr) {
+            merged.push(cloneDeep(loc));
+            return;
+          }
+          const basStr = bas ? JSON.stringify(bas) : null;
+          if (basStr && locStr === basStr) {
+            merged.push(cloneDeep(rem));
+            return;
+          }
+          if (basStr && remStr === basStr) {
+            merged.push(cloneDeep(loc));
+            return;
+          }
+
+          // Both modified concurrently
+          const locTime = Date.parse(loc.updatedAt || loc.createdAt || 0) || 0;
+          const remTime = Date.parse(rem.updatedAt || rem.createdAt || 0) || 0;
+          if (remTime > locTime) {
+            merged.push(cloneDeep(rem));
+            if (options.preserveNoteConflict && loc.body && rem.body && loc.body.trim() !== rem.body.trim()) {
+              conflictExtras.push(Object.assign({}, cloneDeep(loc), {
+                id: uid('n'),
+                title: (loc.title || 'Note') + ' (Local Copy)',
+                pinned: false
+              }));
+            }
+          } else {
+            merged.push(cloneDeep(loc));
+            if (options.preserveNoteConflict && loc.body && rem.body && loc.body.trim() !== rem.body.trim() && basStr !== null) {
+              conflictExtras.push(Object.assign({}, cloneDeep(rem), {
+                id: uid('n'),
+                title: (rem.title || 'Note') + ' (Drive Copy)',
+                pinned: false
+              }));
+            }
+          }
+        });
+
+        // Append items from remote that weren't in local (unless explicitly deleted locally in this session)
+        rList.forEach(function (rem) {
+          if (!rem || !rem.id || seen[rem.id]) return;
+          if (deletedSet && deletedSet.has(rem.id)) return;
+          seen[rem.id] = true;
+          merged.push(cloneDeep(rem));
+        });
+
+        return merged.concat(conflictExtras);
+      }
+
+      function mergeModeWorkspaces(baseMode, remoteMode, localMode, deletedSet) {
+        const b = baseMode || null;
+        const r = remoteMode || {};
+        const l = localMode || {};
+        return Object.assign({}, r, l, {
+          links: mergeCollectionById(b && b.links, r.links, l.links, deletedSet),
+          routines: mergeCollectionById(b && b.routines, r.routines, l.routines, deletedSet),
+          tasks: mergeCollectionById(b && b.tasks, r.tasks, l.tasks, deletedSet),
+          notes: mergeCollectionById(b && b.notes, r.notes, l.notes, deletedSet, {
+            preserveNoteConflict: true,
+            dropDefaultStarterNotes: true
+          }),
+          snippets: mergeCollectionById(b && b.snippets, r.snippets, l.snippets, deletedSet),
+          scratchpad: mergeScratchpadText(b ? b.scratchpad : null, r.scratchpad, l.scratchpad),
+          sessionsCompleted: Math.max(Number(l.sessionsCompleted) || 0, Number(r.sessionsCompleted) || 0)
+        });
+      }
+
+      function mergeWorkspaces(baseState, remoteRaw, localState, deletedSet) {
+        const remNorm = normalizeState(remoteRaw);
+        const locNorm = normalizeState(localState);
+        const basNorm = baseState ? normalizeState(baseState) : null;
+
+        return Object.assign({}, remNorm, locNorm, {
+          schemaVersion: 2,
+          updatedAt: new Date().toISOString(),
+          settings: Object.assign({}, remNorm.settings, locNorm.settings, {
+            pomodoro: Object.assign({}, remNorm.settings.pomodoro, locNorm.settings.pomodoro)
+          }),
+          modes: Object.assign({}, remNorm.modes, locNorm.modes, {
+            work: mergeModeWorkspaces(basNorm && basNorm.modes.work, remNorm.modes.work, locNorm.modes.work, deletedSet),
+            home: mergeModeWorkspaces(basNorm && basNorm.modes.home, remNorm.modes.home, locNorm.modes.home, deletedSet)
+          })
+        });
+      }
+
       function updateSyncIndicator(kind, text) {
         el.syncDot.className = 'status-dot' + (kind ? ' ' + kind : '');
         el.syncBtnLabel.textContent = text;
@@ -5703,13 +5914,16 @@
         el.syncUrlInput.value = syncConfig.url || '';
         el.syncTokenInput.value = syncConfig.token || '';
         el.autoSyncCheck.checked = Boolean(syncConfig.autoSync);
+        el.autoPullCheck.checked = syncConfig.autoPull !== false;
+        el.autoPullIntervalSelect.value = String(Number.isFinite(Number(syncConfig.autoPullSec)) ? syncConfig.autoPullSec : 60);
         if (syncConfig.url && syncConfig.token) {
           const stamp = syncConfig.lastSyncedAt
             ? new Date(syncConfig.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : 'Ready';
           updateSyncIndicator('ok', syncConfig.lastSyncedAt ? stamp : 'Ready');
-          const encNote = (vaultMeta.enabled && vaultMeta.encryptDrive) ? ' (AES-256-GCM encrypted)' : '';
-          setSyncStatusBox('ok', 'Connected' + encNote + '. Last sync: ' + (syncConfig.lastSyncedAt || 'Never'));
+          const encNote = (vaultMeta.enabled && vaultMeta.encryptDrive) ? ' · AES-256-GCM' : '';
+          const pullNote = syncConfig.autoPull !== false ? ' · Auto-pull on' : '';
+          setSyncStatusBox('ok', 'Connected' + encNote + pullNote + '. Last sync: ' + (syncConfig.lastSyncedAt || 'Never'));
         } else {
           updateSyncIndicator('', 'Sync');
           setSyncStatusBox('', 'Status: Local only (paste Apps Script /exec URL and token to enable Drive sync)');
@@ -5773,7 +5987,22 @@
         return state;
       }
 
-      async function applyIncomingPayload(incoming, sourceLabel) {
+      async function decodeIncomingObject(incoming) {
+        if (!incoming || typeof incoming !== 'object') {
+          throw new Error('Invalid pa-data.json payload.');
+        }
+        if (incoming.paEncrypted && incoming.cipher) {
+          if (vaultSessionPassphrase) {
+            return await VaultCrypto.decryptObject(incoming.cipher, vaultSessionPassphrase);
+          }
+          return null; // Needs interactive passphrase prompt
+        }
+        if (!incoming.modes) throw new Error('Invalid pa-data.json structure.');
+        return incoming;
+      }
+
+      async function applyIncomingPayload(incoming, sourceLabel, options) {
+        const opts = options || {};
         if (!incoming || typeof incoming !== 'object') {
           throw new Error('Invalid pa-data.json payload.');
         }
@@ -5781,21 +6010,26 @@
           if (vaultSessionPassphrase) {
             try {
               const decrypted = await VaultCrypto.decryptObject(incoming.cipher, vaultSessionPassphrase);
-              finishLoadingState(decrypted, sourceLabel);
-              return;
-            } catch (e) { /* fall through to interactive prompt */ }
+              finishLoadingState(decrypted, sourceLabel, opts);
+              return true;
+            } catch (e) {
+              if (opts.silent) return false;
+            }
           }
-          promptDecryptPayload(incoming.cipher, sourceLabel);
-          return;
+          if (opts.silent) return false;
+          promptDecryptPayload(incoming.cipher, sourceLabel, opts);
+          return false;
         }
         if (!incoming.modes) throw new Error('Invalid pa-data.json structure.');
         if (vaultMeta.enabled && isWorkLocked) {
+          if (opts.silent) return false;
           throw new Error('Unlock Work Mode first before importing unencrypted data.');
         }
-        finishLoadingState(incoming, sourceLabel);
+        finishLoadingState(incoming, sourceLabel, opts);
+        return true;
       }
 
-      function promptDecryptPayload(cipherEnvelope, sourceLabel) {
+      function promptDecryptPayload(cipherEnvelope, sourceLabel, opts) {
         pendingDecryptCallback = async function (pass) {
           const decrypted = await VaultCrypto.decryptObject(cipherEnvelope, pass);
           if (!vaultMeta.enabled) {
@@ -5805,7 +6039,7 @@
           }
           vaultSessionPassphrase = pass;
           isWorkLocked = false;
-          finishLoadingState(decrypted, sourceLabel);
+          finishLoadingState(decrypted, sourceLabel, opts || {});
           refreshVaultGateUi();
         };
         el.decryptPassInput.value = '';
@@ -5813,19 +6047,54 @@
         setTimeout(function () { el.decryptPassInput.focus(); }, 40);
       }
 
-      function finishLoadingState(rawObj, sourceLabel) {
-        state = normalizeState(rawObj);
-        activeNoteId = null;
+      function finishLoadingState(rawObj, sourceLabel, options) {
+        const opts = options || {};
+        const prevSerialized = JSON.stringify(state.modes);
+        const shouldMerge = opts.merge !== false && (localDirtySinceSync || opts.alwaysMerge);
+
+        if (shouldMerge) {
+          state = mergeWorkspaces(lastSyncedSnapshot, rawObj, state, deletedItemIds);
+        } else {
+          // Even on clean pull, merge non-destructively if this browser had non-default local items never synced before
+          state = lastSyncedSnapshot
+            ? normalizeState(rawObj)
+            : mergeWorkspaces(null, rawObj, state, deletedItemIds);
+        }
+
+        lastSyncedSnapshot = cloneDeep(state);
+        localDirtySinceSync = false;
+        deletedItemIds.clear();
+
+        const changed = JSON.stringify(state.modes) !== prevSerialized;
+        if (!opts.silent) {
+          activeNoteId = null;
+        }
         saveState(false);
+
+        if (opts.silent) {
+          if (changed) {
+            renderAll();
+            showToast('Auto-synced updates from Google Drive.');
+          }
+          return;
+        }
+
         el.consoleFeed.textContent = '';
         renderAll();
         renderWelcomeCardIfEmpty();
-        showToast('Loaded workspace from ' + sourceLabel + '.');
+        showToast('Synced workspace from ' + sourceLabel + '.');
         addConsoleMessage(
           'assistant',
-          'Loaded workspace from ' + sourceLabel + ' (' + state.modes.work.links.length + ' Work links, ' +
+          'Synced workspace from ' + sourceLabel + ' (' + state.modes.work.links.length + ' Work links, ' +
           state.modes.work.routines.length + ' custom routines, ' + state.modes.work.notes.length + ' Work notes).'
         );
+      }
+
+      function getKnownRemoteTimestampMs() {
+        const remMs = Date.parse(syncConfig.lastRemoteUpdated || 0) || 0;
+        const syncMs = Date.parse(syncConfig.lastSyncedAt || 0) || 0;
+        // Allow 3.5s grace window after savedAt for Google Drive file write completion on older Code.gs deployments
+        return Math.max(remMs, syncMs ? (syncMs + 3500) : 0);
       }
 
       async function testDriveConnection() {
@@ -5845,11 +6114,13 @@
         }
       }
 
-      async function pullFromDrive(silent) {
+      async function pullFromDrive(silent, mergeWithLocal) {
         if (syncBusy) return;
         syncBusy = true;
-        updateSyncIndicator('warn', 'Pulling…');
-        setSyncStatusBox('', 'Pulling pa-data.json from Google Drive…');
+        if (!silent) {
+          updateSyncIndicator('warn', 'Pulling…');
+          setSyncStatusBox('', 'Pulling pa-data.json from Google Drive…');
+        }
         try {
           const res = await callAppsScript('load');
           if (!res.exists || !res.data) {
@@ -5857,10 +6128,17 @@
             updateSyncIndicator('ok', 'Ready');
             return;
           }
-          await applyIncomingPayload(res.data, 'Google Drive PA/pa-data.json');
-          syncConfig.lastSyncedAt = new Date().toISOString();
-          saveSyncConfig();
-          refreshSyncUi();
+          const applied = await applyIncomingPayload(res.data, 'Google Drive PA/pa-data.json', {
+            silent: Boolean(silent),
+            merge: mergeWithLocal !== false,
+            alwaysMerge: Boolean(mergeWithLocal)
+          });
+          if (applied) {
+            syncConfig.lastSyncedAt = new Date().toISOString();
+            syncConfig.lastRemoteUpdated = res.lastUpdated || syncConfig.lastSyncedAt;
+            saveSyncConfig();
+            refreshSyncUi();
+          }
         } catch (err) {
           setSyncStatusBox('err', 'Pull failed: ' + err.message);
           updateSyncIndicator('err', 'Error');
@@ -5876,17 +6154,41 @@
         updateSyncIndicator('warn', 'Pushing…');
         setSyncStatusBox('', 'Saving pa-data.json to Google Drive…');
         try {
+          // Non-destructive Pre-Push Check: if Drive has newer data (or this browser never pulled yet), merge before saving!
+          try {
+            const pingRes = await callAppsScript('ping');
+            const remoteFileMs = Date.parse(pingRes.lastUpdated || 0) || 0;
+            const knownMs = getKnownRemoteTimestampMs();
+            if (pingRes.fileExists && (knownMs === 0 || remoteFileMs > knownMs)) {
+              const remoteLoad = await callAppsScript('load');
+              if (remoteLoad.exists && remoteLoad.data) {
+                const decodedRemote = await decodeIncomingObject(remoteLoad.data);
+                if (decodedRemote) {
+                  state = mergeWorkspaces(lastSyncedSnapshot, decodedRemote, state, deletedItemIds);
+                  renderAll();
+                }
+              }
+            }
+          } catch (preCheckErr) {
+            // Proceed with save if ping pre-check fails transiently
+          }
+
           const payload = await buildOutgoingPayload();
           const res = await callAppsScript('save', payload);
           state.updatedAt = res.savedAt || new Date().toISOString();
+          lastSyncedSnapshot = cloneDeep(state);
+          localDirtySinceSync = false;
+          deletedItemIds.clear();
           saveState(false);
+
           syncConfig.lastSyncedAt = state.updatedAt;
+          syncConfig.lastRemoteUpdated = res.lastUpdated || state.updatedAt;
           saveSyncConfig();
           refreshSyncUi();
           if (!silent) {
             const tag = payload.paEncrypted ? ' (AES-256-GCM encrypted)' : '';
             showToast('Saved to Google Drive PA/pa-data.json' + tag + '.');
-            addConsoleMessage('assistant', 'Pushed workspace to Google Drive PA/pa-data.json' + tag + '.');
+            addConsoleMessage('assistant', 'Synced & saved workspace to Google Drive PA/pa-data.json' + tag + '.');
           }
         } catch (err) {
           setSyncStatusBox('err', 'Push failed: ' + err.message);
@@ -5912,20 +6214,42 @@
             await pushToDrive(false);
             return;
           }
-          const remoteTime = Date.parse(remote.data.updatedAt || remote.lastUpdated || 0) || 0;
-          const localTime = Date.parse(state.updatedAt || 0) || 0;
-          const localEmptyWork = state.modes.work.links.length === 0 && !remote.data.paEncrypted &&
-            remote.data.modes && remote.data.modes.work && Array.isArray(remote.data.modes.work.links) && remote.data.modes.work.links.length > 0;
 
-          if (localEmptyWork || remoteTime > localTime) {
-            await applyIncomingPayload(remote.data, 'Google Drive PA/pa-data.json');
-            syncConfig.lastSyncedAt = new Date().toISOString();
-            saveSyncConfig();
-            refreshSyncUi();
-          } else {
+          const decodedRemote = await decodeIncomingObject(remote.data);
+          if (!decodedRemote) {
+            // Encrypted remote payload without active session passphrase -> prompt user
             syncBusy = false;
-            await pushToDrive(false);
+            await applyIncomingPayload(remote.data, 'Google Drive PA/pa-data.json', { silent: false, alwaysMerge: true });
             return;
+          }
+
+          const beforeLocalStr = JSON.stringify(state.modes);
+          state = mergeWorkspaces(lastSyncedSnapshot, decodedRemote, state, deletedItemIds);
+          const mergedStr = JSON.stringify(state.modes);
+          const remoteNormStr = JSON.stringify(normalizeState(decodedRemote).modes);
+
+          lastSyncedSnapshot = cloneDeep(state);
+          saveState(false);
+          if (mergedStr !== beforeLocalStr) {
+            renderAll();
+          }
+
+          // Only push back to Drive if merged result contains local additions not yet on Drive
+          if (mergedStr !== remoteNormStr) {
+            syncBusy = false;
+            await pushToDrive(true);
+            showToast('Smart-synced (merged local & Drive changes).');
+            return;
+          }
+
+          localDirtySinceSync = false;
+          deletedItemIds.clear();
+          syncConfig.lastSyncedAt = new Date().toISOString();
+          syncConfig.lastRemoteUpdated = remote.lastUpdated || syncConfig.lastSyncedAt;
+          saveSyncConfig();
+          refreshSyncUi();
+          if (mergedStr !== beforeLocalStr) {
+            showToast('Pulled latest updates from Google Drive.');
           }
         } catch (err) {
           setSyncStatusBox('err', 'Sync failed: ' + err.message);
@@ -5933,6 +6257,44 @@
           addConsoleMessage('error', 'Sync failed: ' + err.message);
         } finally {
           syncBusy = false;
+        }
+      }
+
+      // Lightweight, zero-lag Auto-Pull (pauses when tab hidden, skips while typing, ~80-byte ping check)
+      async function checkAndAutoPull(reason) {
+        if (!syncConfig.url || !syncConfig.token || syncConfig.autoPull === false) return;
+        if (document.hidden) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        if (syncBusy || autoSyncTimer !== null) return;
+        if (vaultMeta.enabled && isWorkLocked) return;
+        if (Date.now() - lastTypingAt < 4000) return;
+        if (reason === 'focus' && Date.now() - lastPingCheckAt < 15000) return;
+
+        lastPingCheckAt = Date.now();
+        try {
+          const pingRes = await callAppsScript('ping');
+          if (!pingRes || !pingRes.fileExists || !pingRes.lastUpdated) return;
+          const remoteFileMs = Date.parse(pingRes.lastUpdated) || 0;
+          const knownMs = getKnownRemoteTimestampMs();
+          if (remoteFileMs > knownMs) {
+            await pullFromDrive(true, true);
+          }
+        } catch (e) {
+          // Silent background check ignore transient network errors
+        }
+      }
+
+      function restartAutoPullTimer() {
+        if (autoPullTimer) {
+          clearInterval(autoPullTimer);
+          autoPullTimer = null;
+        }
+        if (!syncConfig.url || !syncConfig.token || syncConfig.autoPull === false) return;
+        const sec = Number(syncConfig.autoPullSec);
+        if (Number.isFinite(sec) && sec >= 15) {
+          autoPullTimer = setInterval(function () {
+            checkAndAutoPull('interval');
+          }, sec * 1000);
         }
       }
 
@@ -5961,7 +6323,7 @@
           try {
             const parsed = JSON.parse(String(reader.result || ''));
             closeSyncModal();
-            await applyIncomingPayload(parsed, file.name);
+            await applyIncomingPayload(parsed, file.name, { silent: false, alwaysMerge: true });
           } catch (err) {
             showToast('Import failed: ' + err.message);
           }
@@ -6338,6 +6700,9 @@
         });
         el.clearDoneTasksBtn.addEventListener('click', function () {
           const before = activeModeData().tasks.length;
+          activeModeData().tasks.forEach(function (t) {
+            if (t.done && t.id) deletedItemIds.add(t.id);
+          });
           activeModeData().tasks = activeModeData().tasks.filter(function (t) { return !t.done; });
           if (activeModeData().tasks.length !== before) {
             saveState();
@@ -6537,6 +6902,7 @@
           const notes = activeModeData().notes;
           const idx = notes.findIndex(function (n) { return n.id === activeNoteId; });
           if (idx === -1) return;
+          if (notes[idx] && notes[idx].id) deletedItemIds.add(notes[idx].id);
           notes.splice(idx, 1);
           activeNoteId = null;
           saveState();
@@ -6545,37 +6911,35 @@
         });
 
         // Sync Modal
+        function readAndSaveSyncModalInputs() {
+          syncConfig.url = el.syncUrlInput.value.trim();
+          syncConfig.token = el.syncTokenInput.value.trim();
+          syncConfig.autoSync = el.autoSyncCheck.checked;
+          syncConfig.autoPull = el.autoPullCheck.checked;
+          syncConfig.autoPullSec = Number(el.autoPullIntervalSelect.value) || 0;
+          saveSyncConfig();
+          restartAutoPullTimer();
+        }
+
         el.closeSyncModalBtn.addEventListener('click', closeSyncModal);
         el.syncModalBackdrop.addEventListener('click', function (e) {
           if (e.target === el.syncModalBackdrop) closeSyncModal();
         });
         el.saveSyncConfigBtn.addEventListener('click', function () {
-          syncConfig.url = el.syncUrlInput.value.trim();
-          syncConfig.token = el.syncTokenInput.value.trim();
-          syncConfig.autoSync = el.autoSyncCheck.checked;
-          saveSyncConfig();
+          readAndSaveSyncModalInputs();
           refreshSyncUi();
           showToast('Sync configuration saved.');
         });
         el.testSyncBtn.addEventListener('click', function () {
-          syncConfig.url = el.syncUrlInput.value.trim();
-          syncConfig.token = el.syncTokenInput.value.trim();
-          syncConfig.autoSync = el.autoSyncCheck.checked;
-          saveSyncConfig();
+          readAndSaveSyncModalInputs();
           testDriveConnection();
         });
         el.pullSyncBtn.addEventListener('click', function () {
-          syncConfig.url = el.syncUrlInput.value.trim();
-          syncConfig.token = el.syncTokenInput.value.trim();
-          syncConfig.autoSync = el.autoSyncCheck.checked;
-          saveSyncConfig();
-          pullFromDrive(false);
+          readAndSaveSyncModalInputs();
+          pullFromDrive(false, true);
         });
         el.pushSyncBtn.addEventListener('click', function () {
-          syncConfig.url = el.syncUrlInput.value.trim();
-          syncConfig.token = el.syncTokenInput.value.trim();
-          syncConfig.autoSync = el.autoSyncCheck.checked;
-          saveSyncConfig();
+          readAndSaveSyncModalInputs();
           pushToDrive(false);
         });
         el.exportJsonBtn.addEventListener('click', exportDataJson);
@@ -6588,6 +6952,23 @@
         });
         el.copyGasBtn.addEventListener('click', function () {
           copyText(APPS_SCRIPT_TEMPLATE, 'Code.gs');
+        });
+
+        // Track active typing so background auto-pull never interrupts keystrokes
+        document.addEventListener('input', function (e) {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+            lastTypingAt = Date.now();
+          }
+        }, { passive: true });
+
+        // Zero-cost Auto-Pull on tab switch / phone wake
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            checkAndAutoPull('focus');
+          }
+        });
+        window.addEventListener('focus', function () {
+          checkAndAutoPull('focus');
         });
 
         // Global Keyboard Shortcuts
@@ -6621,6 +7002,9 @@
          ======================================================================= */
       function init() {
         el.gasPreview.textContent = APPS_SCRIPT_TEMPLATE;
+        if (!(vaultMeta.enabled && isWorkLocked)) {
+          lastSyncedSnapshot = cloneDeep(state);
+        }
         setTheme(uiPrefs.theme || (state.settings && state.settings.theme) || 'light');
         setPrivacy(Boolean(uiPrefs.privacy));
         setMode(currentMode);
@@ -6628,11 +7012,16 @@
         refreshVaultGateUi();
         refreshSyncUi();
         bindEvents();
+        restartAutoPullTimer();
         updateClock();
         setInterval(updateClock, 30000);
 
-        if (syncConfig.url && syncConfig.token && syncConfig.autoSync && !(vaultMeta.enabled && isWorkLocked)) {
-          smartSyncDrive();
+        if (syncConfig.url && syncConfig.token && !(vaultMeta.enabled && isWorkLocked)) {
+          if (syncConfig.autoSync) {
+            smartSyncDrive();
+          } else if (syncConfig.autoPull !== false) {
+            checkAndAutoPull('boot');
+          }
         }
       }
 

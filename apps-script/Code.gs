@@ -124,15 +124,17 @@ function doPost(e) {
         const serialized = JSON.stringify(payload, null, 2);
 
         const existing = findDataFile(folder, CONFIG.FILE_NAME);
+        let savedFile;
         if (existing) {
-          existing.setContent(serialized);
+          savedFile = existing.setContent(serialized);
         } else {
-          folder.createFile(CONFIG.FILE_NAME, serialized, MimeType.PLAIN_TEXT);
+          savedFile = folder.createFile(CONFIG.FILE_NAME, serialized, MimeType.PLAIN_TEXT);
         }
 
         return jsonResponse({
           ok: true,
-          savedAt: nowIso
+          savedAt: nowIso,
+          lastUpdated: savedFile ? savedFile.getLastUpdated().toISOString() : nowIso
         });
       } finally {
         lock.releaseLock();
