@@ -1,21 +1,21 @@
 {
-  "name": "Portable Assistant",
-  "short_name": "Assistant",
-  "description": "Chat-first Portable Assistant with Work & Home modes, routines, notes, tasks, timer, calculator, and encrypted Drive sync.",
+  "name": "J.A.R.V.I.S. · Tactical Assistant",
+  "short_name": "J.A.R.V.I.S.",
+  "description": "Sleek Stark Tactical HUD & Hybrid Local + Gemini Pro Assistant with Work and Home protocols, voice synthesis, VirusTotal IOC analysis, Notes Studio, tasks, timer, calculator, and encrypted Drive sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1017",
-  "theme_color": "#1d4ed8",
+  "background_color": "#040811",
+  "theme_color": "#040811",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%231d4ed8'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='72' fill='%23ffffff'%3EPA%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23040811'/%3E%3Ccircle cx='96' cy='96' r='66' fill='none' stroke='%2300d4ff' stroke-opacity='0.35' stroke-width='5'/%3E%3Ccircle cx='96' cy='96' r='42' fill='none' stroke='%2300d4ff' stroke-width='6' stroke-dasharray='48 18'/%3E%3Ccircle cx='96' cy='96' r='16' fill='%2300d4ff'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%231d4ed8'/%3E%3Ctext x='256' y='316' text-anchor='middle' font-family='monospace' font-weight='700' font-size='196' fill='%23ffffff'%3EPA%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23040811'/%3E%3Ccircle cx='256' cy='256' r='176' fill='none' stroke='%2300d4ff' stroke-opacity='0.35' stroke-width='14'/%3E%3Ccircle cx='256' cy='256' r='112' fill='none' stroke='%2300d4ff' stroke-width='16' stroke-dasharray='128 48'/%3E%3Ccircle cx='256' cy='256' r='42' fill='%2300d4ff'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"

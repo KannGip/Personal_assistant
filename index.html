@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-mode="work" data-theme="light" data-view="chat">
+<html lang="en" data-mode="work" data-theme="hud" data-view="chat">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Portable Assistant</title>
-  <meta name="description" content="Chat-first single-file Portable Assistant with Work and Home modes, slash commands, custom routines, multi-notepad Notes Studio, scratchpad, tasks, focus timer, CSP-safe calculator, and AES-GCM encrypted Google Drive sync.">
-  <meta name="theme-color" id="metaThemeColor" content="#f4f6f9">
+  <title>J.A.R.V.I.S. &middot; Tactical Assistant</title>
+  <meta name="description" content="Sleek Stark Tactical HUD & Hybrid Local + Gemini Pro Assistant with Work and Home protocols, voice synthesis, VirusTotal IOC analysis, Notes Studio, tasks, focus timer, CSP-safe calculator, and AES-GCM encrypted Google Drive sync.">
+  <meta name="theme-color" id="metaThemeColor" content="#040811">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Assistant">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='monospace' font-weight='700' font-size='25' fill='%23ffffff'%3EPA%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231d4ed8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='monospace' font-weight='700' font-size='68' fill='%23ffffff'%3EPA%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23040811'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2300d4ff' stroke-opacity='0.35' stroke-width='1.8'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2300d4ff' stroke-width='2.2' stroke-dasharray='16 6'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%2300d4ff'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23040811'/%3E%3Ccircle cx='90' cy='90' r='62' fill='none' stroke='%2300d4ff' stroke-opacity='0.35' stroke-width='5'/%3E%3Ccircle cx='90' cy='90' r='40' fill='none' stroke='%2300d4ff' stroke-width='6' stroke-dasharray='44 16'/%3E%3Ccircle cx='90' cy='90' r='15' fill='%2300d4ff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     /* =========================================================================
-       DESIGN SYSTEM — Work (Slate / Cobalt) & Home (Warm Stone / Sage)
+       DESIGN SYSTEM — Stark Tactical HUD (Cyan / Gold), Dark & Light
        ========================================================================= */
     :root {
       --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -40,7 +40,70 @@
     }
 
     html[data-theme="light"] { color-scheme: light; }
-    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"],
+    html[data-theme="hud"] { color-scheme: dark; }
+
+    /* Work — Sleek Stark Tactical HUD (Arc-Reactor Cyan on Deep Obsidian Glass) */
+    html[data-mode="work"][data-theme="hud"] {
+      --bg: #040811;
+      --bg-subtle: rgba(10, 20, 36, 0.72);
+      --surface: rgba(8, 16, 29, 0.76);
+      --surface-2: rgba(12, 24, 42, 0.72);
+      --border: rgba(56, 189, 248, 0.15);
+      --border-strong: rgba(0, 212, 255, 0.30);
+      --text: #eaf4fc;
+      --text-secondary: #8aa5c0;
+      --text-muted: #506b86;
+      --accent: #00d4ff;
+      --accent-hover: #3ae0ff;
+      --accent-soft: rgba(0, 212, 255, 0.11);
+      --accent-text: #4ce1ff;
+      --accent-contrast: #020c16;
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.13);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.13);
+      --console-bg: rgba(5, 11, 21, 0.84);
+      --ring-track: rgba(56, 189, 248, 0.14);
+      --hud-glow: rgba(0, 212, 255, 0.085);
+      --hud-corner: rgba(0, 212, 255, 0.48);
+      --shadow-xs: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 8px 26px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 22px 54px rgba(0, 0, 0, 0.68);
+    }
+
+    /* Home — Sleek Stark Tactical HUD (Mark-II Warm Gold on Deep Carbon Glass) */
+    html[data-mode="home"][data-theme="hud"] {
+      --bg: #080604;
+      --bg-subtle: rgba(24, 18, 12, 0.74);
+      --surface: rgba(17, 13, 9, 0.78);
+      --surface-2: rgba(25, 19, 13, 0.74);
+      --border: rgba(245, 165, 36, 0.16);
+      --border-strong: rgba(245, 165, 36, 0.32);
+      --text: #f7f0e6;
+      --text-secondary: #b9a790;
+      --text-muted: #7b6b57;
+      --accent: #f5a524;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 165, 36, 0.12);
+      --accent-text: #ffc257;
+      --accent-contrast: #140c02;
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.13);
+      --console-bg: rgba(10, 8, 5, 0.84);
+      --ring-track: rgba(245, 165, 36, 0.15);
+      --hud-glow: rgba(245, 165, 36, 0.075);
+      --hud-corner: rgba(245, 165, 36, 0.48);
+      --shadow-xs: 0 2px 10px rgba(0, 0, 0, 0.38);
+      --shadow-sm: 0 8px 26px rgba(0, 0, 0, 0.48);
+      --shadow-md: 0 22px 54px rgba(0, 0, 0, 0.70);
+    }
 
     /* Work — Light */
     html[data-mode="work"][data-theme="light"] {
@@ -165,6 +228,15 @@
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+
+    /* Sleek Holographic Ambient Horizon in Stark HUD Theme (zero grid clutter) */
+    html[data-theme="hud"] body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 72% 44% at 50% -8%, var(--hud-glow), transparent 72%),
+        radial-gradient(ellipse 46% 36% at 88% 104%, var(--hud-glow), transparent 76%);
+      background-attachment: fixed;
     }
 
     button, input, textarea, select {
@@ -2032,6 +2104,298 @@
     }
 
     /* =========================================================================
+       SLEEK STARK TACTICAL HUD — HOLOGRAPHIC GLASS, ARC REACTOR & TELEMETRY
+       ========================================================================= */
+    html[data-theme="hud"] .topbar,
+    html[data-theme="hud"] .hud-core-bar,
+    html[data-theme="hud"] .chat-dock,
+    html[data-theme="hud"] .chat-welcome,
+    html[data-theme="hud"] .card,
+    html[data-theme="hud"] .notes-sidebar,
+    html[data-theme="hud"] .notes-editor-card,
+    html[data-theme="hud"] .modal,
+    html[data-theme="hud"] .locked-card,
+    html[data-theme="hud"] .timer-popover,
+    html[data-theme="hud"] .slash-menu {
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+    }
+
+    html[data-theme="hud"] .brand-mark {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 0 16px var(--accent-soft);
+    }
+
+    /* Hairline 1px Optical Micro-Reticle Corners (sleek, never bulky) */
+    html[data-theme="hud"] .topbar::after,
+    html[data-theme="hud"] .hud-core-bar::after,
+    html[data-theme="hud"] .chat-dock::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        linear-gradient(var(--hud-corner), var(--hud-corner)) left 0 top 0 / 9px 1px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) left 0 top 0 / 1px 9px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) right 0 top 0 / 9px 1px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) right 0 top 0 / 1px 9px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) left 0 bottom 0 / 9px 1px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) left 0 bottom 0 / 1px 9px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) right 0 bottom 0 / 9px 1px no-repeat,
+        linear-gradient(var(--hud-corner), var(--hud-corner)) right 0 bottom 0 / 1px 9px no-repeat;
+      opacity: 0.72;
+    }
+
+    html[data-theme="hud"] .msg.user .msg-bubble {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.18), rgba(0, 212, 255, 0.08));
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    html[data-mode="home"][data-theme="hud"] .msg.user .msg-bubble {
+      background: linear-gradient(135deg, rgba(245, 165, 36, 0.20), rgba(245, 165, 36, 0.08));
+    }
+
+    /* J.A.R.V.I.S. Holographic Core & Dual-Clock Telemetry Strip */
+    .hud-core-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-xs);
+      flex-shrink: 0;
+    }
+
+    .hud-core-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .arc-orb-btn {
+      --voice-scale: 1;
+      position: relative;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: transform 140ms ease;
+    }
+
+    .arc-orb-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .arc-orb-halo {
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+      transform: scale(var(--voice-scale, 1));
+      transition: transform 80ms linear, opacity 180ms ease;
+      pointer-events: none;
+    }
+
+    .arc-orb-svg {
+      width: 42px;
+      height: 42px;
+      overflow: visible;
+    }
+
+    .arc-ring-outer {
+      transform-origin: 24px 24px;
+      animation: arcSpin 26s linear infinite;
+    }
+
+    .arc-ring-mid {
+      transform-origin: 24px 24px;
+      animation: arcSpinReverse 16s linear infinite;
+    }
+
+    .arc-core-node {
+      transform-origin: 24px 24px;
+      transform: scale(var(--voice-scale, 1));
+      transition: transform 75ms linear;
+    }
+
+    .hud-core-bar[data-state="listening"] .arc-ring-outer {
+      animation-duration: 6s;
+    }
+    .hud-core-bar[data-state="listening"] .arc-ring-mid {
+      animation-duration: 3.6s;
+    }
+    .hud-core-bar[data-state="listening"] .arc-orb-halo {
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.30) 0%, var(--accent-soft) 55%, transparent 76%);
+    }
+
+    .hud-core-bar[data-state="thinking"] .arc-ring-outer {
+      animation-duration: 2.4s;
+    }
+    .hud-core-bar[data-state="thinking"] .arc-ring-mid {
+      animation-duration: 1.6s;
+    }
+
+    .hud-core-bar[data-state="speaking"] .arc-core-node {
+      animation: arcSpeakPulse 0.75s ease-in-out infinite;
+    }
+    .hud-core-bar[data-state="speaking"] .arc-orb-halo {
+      animation: arcSpeakHalo 0.9s ease-in-out infinite;
+    }
+
+    @keyframes arcSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes arcSpinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes arcSpeakPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.26); opacity: 1; }
+    }
+
+    @keyframes arcSpeakHalo {
+      0%, 100% { transform: scale(0.95); opacity: 0.55; }
+      50% { transform: scale(1.32); opacity: 1; }
+    }
+
+    .hud-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .hud-status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-status-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-clock-row {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-core-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ai-core-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: all var(--dur) var(--ease);
+      white-space: nowrap;
+    }
+
+    .ai-core-pill:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .hud-quick-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      transition: all var(--dur) var(--ease);
+      white-space: nowrap;
+    }
+
+    .hud-quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+
+    .btn-muted {
+      color: var(--text-muted);
+      opacity: 0.78;
+    }
+
+    /* Structured AI Markdown Output inside Assistant Bubbles (100% CSP-safe DOM) */
+    .msg-md {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .msg-md p {
+      margin: 0;
+    }
+    .msg-md ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .msg-md code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--accent-text);
+    }
+
+    /* =========================================================================
        RESPONSIVE & MOBILE PWA POLISH (NO iOS ZOOM, BOTTOM BAR, COMPACT HEADER)
        ========================================================================= */
     @media (max-width: 1020px) {
@@ -2057,9 +2421,9 @@
       }
 
       .brand-mark {
-        width: 29px;
-        height: 29px;
-        font-size: 11.5px;
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
       }
 
       .brand-title-text,
@@ -2073,24 +2437,24 @@
       }
 
       .mini-timer-pill {
-        height: 29px;
-        padding: 0 8px;
-        font-size: 11.5px;
-        gap: 5px;
+        height: 28px;
+        padding: 0 7px;
+        font-size: 11px;
+        gap: 4px;
       }
 
       .topbar-actions .seg-btn {
-        padding: 4px 8px;
-        font-size: 11.5px;
+        padding: 4px 7px;
+        font-size: 11px;
       }
 
       .topbar-actions .btn,
       .topbar-actions .btn-icon {
-        height: 29px;
+        height: 28px;
       }
 
       .topbar-actions .btn-icon {
-        width: 29px;
+        width: 28px;
       }
 
       .view-switch-wrap {
@@ -2109,7 +2473,22 @@
       }
 
       #syncBtnLabel { display: none; }
-      #openSyncBtn { padding: 0 7px; gap: 4px; }
+      #openSyncBtn { padding: 0 6px; gap: 4px; }
+
+      .hud-core-bar {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+
+      .arc-orb-btn,
+      .arc-orb-svg {
+        width: 36px;
+        height: 36px;
+      }
+
+      .hud-quick-btn.hide-sm {
+        display: none;
+      }
 
       /* Multi-Notepad Mobile Drawer Behavior */
       .notes-view {
@@ -2151,6 +2530,14 @@
     @media (max-width: 440px) {
       .welcome-grid { grid-template-columns: 1fr; }
       .view-switch-wrap .seg-btn { padding: 5px 8px; font-size: 12px; }
+      .topbar-actions { gap: 3px; }
+      .topbar-actions .btn-icon { width: 26px; }
+      .hud-core-left { gap: 8px; }
+      .hud-status-label { font-size: 10px; letter-spacing: 0.05em; }
+      .hud-clock-row { font-size: 10px; }
+      .hud-core-actions { gap: 4px; }
+      .hud-quick-btn { padding: 0 7px; font-size: 10px; height: 26px; }
+      .ai-core-pill { padding: 0 8px; font-size: 10px; height: 26px; gap: 5px; }
     }
   </style>
 </head>
@@ -2161,13 +2548,19 @@
          ======================================================================= -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">PA</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9.5" stroke-opacity="0.45"/>
+            <circle cx="12" cy="12" r="5.8" stroke-dasharray="7 3"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
         <div class="brand-text">
           <h1 class="brand-title">
-            <span class="brand-title-text">Portable Assistant</span>
+            <span class="brand-title-text">J.A.R.V.I.S.</span>
             <span class="mode-badge" id="modeBadge">Work</span>
           </h1>
-          <span class="brand-sub" id="clockSubtitle">Chat-first workspace &middot; CSP-safe</span>
+          <span class="brand-sub" id="clockSubtitle">Tactical HUD &middot; Hybrid AI</span>
         </div>
       </div>
 
@@ -2213,13 +2606,26 @@
           <span id="syncBtnLabel">Sync</span>
         </button>
 
+        <button type="button" class="btn btn-icon" id="audioMuteBtn" title="Toggle J.A.R.V.I.S. Voice & HUD Audio (Alt+U)" aria-label="Toggle Voice and Audio Mute">
+          <svg id="audioIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="audioIconMuted" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
         <button type="button" class="btn btn-icon" id="privacyBtn" title="Toggle Privacy Blur (Alt+P)" aria-label="Toggle Privacy Blur">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </button>
 
-        <button type="button" class="btn btn-icon" id="themeBtn" title="Toggle Light / Dark Theme (Alt+T)" aria-label="Toggle Theme">
+        <button type="button" class="btn btn-icon" id="themeBtn" title="Cycle Stark HUD / Dark / Light Theme (Alt+T)" aria-label="Cycle Theme">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
           </svg>
@@ -2256,20 +2662,55 @@
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
         </div>
-        <h2>Work Mode Locked</h2>
-        <p>Your Work links, routines, tasks, notes, and snippets are encrypted locally with AES-256-GCM.</p>
+        <h2>Work Protocol Locked</h2>
+        <p>Your Work links, routines, tasks, notes, snippets, and encrypted AI credentials are protected with AES-256-GCM.</p>
         <form id="unlockWorkForm" style="display:flex; flex-direction:column; gap:10px;">
           <input type="password" id="unlockWorkInput" class="input" placeholder="Enter Vault PIN / Passphrase" autocomplete="current-password" required>
-          <button type="submit" class="btn btn-primary" style="width:100%; height:38px;">Unlock Work Mode</button>
+          <button type="submit" class="btn btn-primary" style="width:100%; height:38px;">Authenticate &amp; Unlock</button>
         </form>
-        <button type="button" class="btn btn-ghost btn-sm" id="lockedSwitchHomeBtn">Use Home Mode Instead &rarr;</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="lockedSwitchHomeBtn">Switch to Home Protocol &rarr;</button>
       </div>
     </section>
 
     <!-- =======================================================================
-         VIEW 1: FULL-SCREEN CHAT (DEFAULT)
+         VIEW 1: FULL-SCREEN CHAT + SLEEK J.A.R.V.I.S. HOLOGRAPHIC CORE
          ======================================================================= -->
     <main class="view-section chat-view" id="viewChat" aria-label="Assistant Chat">
+      <!-- Sleek Stark Arc-Reactor Core & Local/UTC Telemetry Bar -->
+      <div class="hud-core-bar" id="jarvisCoreBar" data-state="standby">
+        <div class="hud-core-left">
+          <button type="button" class="arc-orb-btn" id="jarvisOrbBtn" title="Tap to speak to J.A.R.V.I.S. (Alt+S)" aria-label="Activate J.A.R.V.I.S. voice">
+            <span class="arc-orb-halo" aria-hidden="true"></span>
+            <svg class="arc-orb-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-opacity="0.18" stroke-width="0.9"/>
+              <g class="arc-ring-outer">
+                <circle cx="24" cy="24" r="18.5" stroke="currentColor" stroke-opacity="0.65" stroke-width="1.15" stroke-dasharray="18 7 5 7"/>
+              </g>
+              <g class="arc-ring-mid">
+                <circle cx="24" cy="24" r="13.2" stroke="currentColor" stroke-opacity="0.82" stroke-width="1.25" stroke-dasharray="10 5"/>
+              </g>
+              <circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-opacity="0.35" stroke-width="0.9"/>
+              <circle class="arc-core-node" cx="24" cy="24" r="4.2" fill="currentColor"/>
+            </svg>
+          </button>
+          <div class="hud-telemetry">
+            <div class="hud-status-row">
+              <span class="hud-status-label" id="hudStatusLabel">J.A.R.V.I.S. // TACTICAL STANDBY</span>
+            </div>
+            <div class="hud-clock-row" id="hudDualClock">LOC --:-- &middot; UTC --:-- &middot; LOCAL CORE</div>
+          </div>
+        </div>
+
+        <div class="hud-core-actions">
+          <button type="button" class="hud-quick-btn" id="hudBriefingBtn" title="Run tactical shift briefing (/briefing)">Briefing</button>
+          <button type="button" class="hud-quick-btn hide-sm" id="hudSweepBtn" title="Extract & defang IOCs from scratchpad or active note (/sweep)">IOC Sweep</button>
+          <button type="button" class="ai-core-pill" id="openAiModalBtn" title="Configure Gemini Pro AI Core & Voice Settings (/ai)">
+            <span class="status-dot" id="aiCoreDot"></span>
+            <span id="aiCoreLabel">AI Core</span>
+          </button>
+        </div>
+      </div>
+
       <div class="chat-stream sensitive" id="consoleFeed" role="log" aria-live="polite"></div>
 
       <!-- Sticky Bottom Messenger Input Dock -->
@@ -2285,7 +2726,7 @@
             type="text"
             id="cmdInput"
             class="cmd-input"
-            placeholder="Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'..."
+            placeholder="Ask J.A.R.V.I.S. anything, speak via Mic, or run '/check 8.8.8.8', 'briefing', 'work start'..."
             aria-label="Chat command input"
           >
           <span class="calc-live-pill" id="cmdCalcPreview" aria-live="polite"></span>
@@ -2806,6 +3247,101 @@
     </div>
   </div>
 
+  <!-- =========================================================================
+       MODAL 4: J.A.R.V.I.S. HYBRID AI CORE (GEMINI PRO + VOICE & HUD AUDIO)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="aiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="aiModalTitle">J.A.R.V.I.S. AI Core &amp; Voice Systems</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeAiModalBtn">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>Hybrid Intelligence (Tier A Instant Local + Tier B Gemini Pro Agent)</h3>
+          <p>
+            Fast commands (<code>work start</code>, <code>/check</code>, math, timers) run locally in <strong>0 ms</strong>.
+            Add a Google AI Studio key (<strong>aistudio.google.com/apikey</strong>) to unlock full conversational J.A.R.V.I.S. reasoning &amp; multi-tool execution &mdash; stored locally, never in public GitHub HTML.
+          </p>
+
+          <div class="field">
+            <label for="aiKeyInput">Google Gemini API Key (local / optional AES-256-GCM Vault sync)</label>
+            <input type="password" id="aiKeyInput" class="input" placeholder="AIzaSy... (from aistudio.google.com/apikey)" autocomplete="off">
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="aiModelSelect">Primary Gemini Model</label>
+              <select id="aiModelSelect" class="select">
+                <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Deep Reasoning &middot; Recommended Pro)</option>
+                <option value="gemini-4-carbon">Gemini 4 Carbon (Frontier Flagship Reasoning)</option>
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Fast Frontier Pro)</option>
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (Ultra-Fast &middot; Free-Tier Eligible)</option>
+                <option value="gemini-3.6-flash">Gemini 3.6 Flash (Balanced &middot; Free-Tier Eligible)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Instant Low-Latency)</option>
+                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Legacy / Auto-routed)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="aiCustomModelInput">Custom Model ID Override (optional)</label>
+              <input type="text" id="aiCustomModelInput" class="input" placeholder="e.g. gemini-3.1-pro-preview">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="aiFetchModelsBtn">Detect Available Models</button>
+            <span style="font-size:11.5px; color:var(--text-muted);">Queries your API key live to list every Pro &amp; Flash model your project unlocks.</span>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="aiAutoFallbackCheck" checked>
+            <span>Auto-fallback to <code>gemini-3.8-flash</code> if selected Pro model hits quota or free-tier restrictions</span>
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="aiVaultSyncCheck" checked>
+            <span>Include API key inside encrypted Work Vault backup (only syncs when AES-256-GCM Vault is active)</span>
+          </label>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="saveAiConfigBtn">Save AI Core</button>
+            <button type="button" class="btn btn-soft btn-sm" id="testAiConnBtn">Test Gemini Connection</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearAiKeyBtn">Clear Key</button>
+          </div>
+
+          <div class="sync-status-box" id="aiStatusBox">Status: Tier A Local Core active (add Gemini key for Tier B Pro reasoning)</div>
+        </div>
+
+        <div class="modal-section">
+          <h3>Voice Synthesis, Persona &amp; Holographic Audio</h3>
+          <p>
+            Use the speaker button in the top header (or <code>Alt+U</code> / <code>/mute</code>) anytime to silence both voice replies and HUD chimes in one click.
+          </p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="aiCallsignInput">Address You As (Callsign)</label>
+              <input type="text" id="aiCallsignInput" class="input" placeholder="Sir (or Boss, Commander, leave blank)">
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-sm" id="testAiVoiceBtn" style="height:36px;">Test J.A.R.V.I.S. Voice</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="aiVoiceReplyCheck" checked>
+            <span>Spoken J.A.R.V.I.S. tactical voice replies (Web Speech Synthesis)</span>
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="aiSfxCheck" checked>
+            <span>Subtle synthesized holographic HUD micro-chimes (Web Audio API)</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
@@ -2820,6 +3356,7 @@
       const STORAGE_SYNC_KEY = 'pa_sync_config_v1';
       const STORAGE_UI_KEY = 'pa_ui_prefs_v1';
       const STORAGE_VAULT_META_KEY = 'pa_vault_meta_v1';
+      const STORAGE_AI_KEY = 'pa_ai_config_v1';
 
       const APPS_SCRIPT_TEMPLATE = [
         'const CONFIG = {',
@@ -3303,12 +3840,17 @@
 
       let state = loadInitialState();
       let syncConfig = loadSyncConfig();
+      let aiConfig = loadAiConfig();
       let uiPrefs = loadUiPrefs();
 
       let currentMode = uiPrefs.mode === 'home' ? 'home' : 'work';
       let currentView = uiPrefs.view || 'chat';
       let currentTab = 'tasks';
       let taskFilter = 'all';
+
+      // J.A.R.V.I.S. AI session memory (cleared on /clear or Vault lock)
+      let aiChatHistory = [];
+      let aiBusy = false;
 
       // Notes Studio state
       let activeNoteId = null;
@@ -3486,19 +4028,56 @@
         try { localStorage.setItem(STORAGE_SYNC_KEY, JSON.stringify(syncConfig)); } catch (e) { /* ignore */ }
       }
 
+      function loadAiConfig() {
+        const defaults = {
+          apiKey: '',
+          model: 'gemini-3.1-pro-preview',
+          customModel: '',
+          autoFallback: true,
+          vaultSync: true,
+          callsign: 'Sir',
+          voiceReply: true,
+          sfx: true
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_AI_KEY);
+          if (!raw) return defaults;
+          const p = JSON.parse(raw);
+          return {
+            apiKey: typeof p.apiKey === 'string' ? p.apiKey.trim() : '',
+            model: typeof p.model === 'string' && p.model ? p.model : 'gemini-3.1-pro-preview',
+            customModel: typeof p.customModel === 'string' ? p.customModel.trim() : '',
+            autoFallback: p.autoFallback !== false,
+            vaultSync: p.vaultSync !== false,
+            callsign: typeof p.callsign === 'string' ? p.callsign.trim() : 'Sir',
+            voiceReply: p.voiceReply !== false,
+            sfx: p.sfx !== false
+          };
+        } catch (e) {
+          return defaults;
+        }
+      }
+
+      function saveAiConfig() {
+        try { localStorage.setItem(STORAGE_AI_KEY, JSON.stringify(aiConfig)); } catch (e) { /* ignore */ }
+      }
+
       function loadUiPrefs() {
         try {
           const raw = localStorage.getItem(STORAGE_UI_KEY);
-          if (!raw) return { mode: 'work', view: 'chat', theme: 'light', privacy: false };
+          if (!raw) return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, hudMigratedV1: true };
           const p = JSON.parse(raw);
+          const validTheme = (p.theme === 'hud' || p.theme === 'dark' || p.theme === 'light') ? p.theme : 'hud';
           return {
             mode: p.mode === 'home' ? 'home' : 'work',
             view: (p.view === 'workspace' || p.view === 'notes') ? p.view : 'chat',
-            theme: p.theme === 'dark' ? 'dark' : 'light',
-            privacy: Boolean(p.privacy)
+            theme: p.hudMigratedV1 ? validTheme : 'hud',
+            privacy: Boolean(p.privacy),
+            muted: Boolean(p.muted),
+            hudMigratedV1: true
           };
         } catch (e) {
-          return { mode: 'work', view: 'chat', theme: 'light', privacy: false };
+          return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, hudMigratedV1: true };
         }
       }
 
@@ -3525,7 +4104,16 @@
                 workEncrypted: encryptedWorkEnvelope
               };
               if (!isWorkLocked && vaultSessionPassphrase) {
-                encryptedWorkEnvelope = await VaultCrypto.encryptObject(state.modes.work, vaultSessionPassphrase);
+                const workPayload = cloneDeep(state.modes.work);
+                if (aiConfig.vaultSync && aiConfig.apiKey) {
+                  workPayload.aiVaultSecret = {
+                    apiKey: aiConfig.apiKey,
+                    model: aiConfig.model,
+                    customModel: aiConfig.customModel,
+                    callsign: aiConfig.callsign
+                  };
+                }
+                encryptedWorkEnvelope = await VaultCrypto.encryptObject(workPayload, vaultSessionPassphrase);
                 diskCopy.workEncrypted = encryptedWorkEnvelope;
               }
               localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(diskCopy));
@@ -3591,6 +4179,9 @@
         openSyncBtn: document.getElementById('openSyncBtn'),
         syncDot: document.getElementById('syncDot'),
         syncBtnLabel: document.getElementById('syncBtnLabel'),
+        audioMuteBtn: document.getElementById('audioMuteBtn'),
+        audioIconOn: document.getElementById('audioIconOn'),
+        audioIconMuted: document.getElementById('audioIconMuted'),
         privacyBtn: document.getElementById('privacyBtn'),
         themeBtn: document.getElementById('themeBtn'),
 
@@ -3599,7 +4190,16 @@
         unlockWorkInput: document.getElementById('unlockWorkInput'),
         lockedSwitchHomeBtn: document.getElementById('lockedSwitchHomeBtn'),
 
-        // Chat View
+        // Chat View & J.A.R.V.I.S. Holographic Core
+        jarvisCoreBar: document.getElementById('jarvisCoreBar'),
+        jarvisOrbBtn: document.getElementById('jarvisOrbBtn'),
+        hudStatusLabel: document.getElementById('hudStatusLabel'),
+        hudDualClock: document.getElementById('hudDualClock'),
+        hudBriefingBtn: document.getElementById('hudBriefingBtn'),
+        hudSweepBtn: document.getElementById('hudSweepBtn'),
+        openAiModalBtn: document.getElementById('openAiModalBtn'),
+        aiCoreDot: document.getElementById('aiCoreDot'),
+        aiCoreLabel: document.getElementById('aiCoreLabel'),
         consoleFeed: document.getElementById('consoleFeed'),
         clearConsoleBtn: document.getElementById('clearConsoleBtn'),
         cmdForm: document.getElementById('cmdForm'),
@@ -3747,6 +4347,24 @@
         copyGasBtn: document.getElementById('copyGasBtn'),
         gasPreview: document.getElementById('gasPreview'),
 
+        // AI Core Modal
+        aiModalBackdrop: document.getElementById('aiModalBackdrop'),
+        closeAiModalBtn: document.getElementById('closeAiModalBtn'),
+        aiKeyInput: document.getElementById('aiKeyInput'),
+        aiModelSelect: document.getElementById('aiModelSelect'),
+        aiCustomModelInput: document.getElementById('aiCustomModelInput'),
+        aiFetchModelsBtn: document.getElementById('aiFetchModelsBtn'),
+        aiAutoFallbackCheck: document.getElementById('aiAutoFallbackCheck'),
+        aiVaultSyncCheck: document.getElementById('aiVaultSyncCheck'),
+        saveAiConfigBtn: document.getElementById('saveAiConfigBtn'),
+        testAiConnBtn: document.getElementById('testAiConnBtn'),
+        clearAiKeyBtn: document.getElementById('clearAiKeyBtn'),
+        aiStatusBox: document.getElementById('aiStatusBox'),
+        aiCallsignInput: document.getElementById('aiCallsignInput'),
+        testAiVoiceBtn: document.getElementById('testAiVoiceBtn'),
+        aiVoiceReplyCheck: document.getElementById('aiVoiceReplyCheck'),
+        aiSfxCheck: document.getElementById('aiSfxCheck'),
+
         toastStack: document.getElementById('toastStack')
       };
 
@@ -3795,12 +4413,61 @@
         return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       }
 
+      function getActiveGeminiModel() {
+        return (aiConfig.customModel && aiConfig.customModel.trim()) || aiConfig.model || 'gemini-3.1-pro-preview';
+      }
+
+      function formatShortModelBadge(modelId) {
+        const m = String(modelId || '').toLowerCase();
+        if (m.indexOf('3.1-pro') !== -1) return 'GEMINI 3.1 PRO';
+        if (m.indexOf('4-carbon') !== -1) return 'GEMINI 4 CARBON';
+        if (m.indexOf('4-hydrogen') !== -1) return 'GEMINI 4 HYDROGEN';
+        if (m.indexOf('3.8-flash') !== -1) return 'GEMINI 3.8 FLASH';
+        if (m.indexOf('3.6-flash') !== -1) return 'GEMINI 3.6 FLASH';
+        if (m.indexOf('3.5-flash') !== -1) return 'GEMINI 3.5 LITE';
+        if (m.indexOf('2.5-pro') !== -1) return 'GEMINI 2.5 PRO';
+        return String(modelId || 'GEMINI').replace(/^models\//, '').toUpperCase().slice(0, 18);
+      }
+
+      function setHudCoreState(stateName, statusText) {
+        if (!el.jarvisCoreBar) return;
+        const st = stateName || 'standby';
+        el.jarvisCoreBar.setAttribute('data-state', st);
+        if (statusText && el.hudStatusLabel) {
+          el.hudStatusLabel.textContent = statusText;
+        } else if (el.hudStatusLabel) {
+          const proto = currentMode === 'work' ? 'WORK PROTOCOL' : 'HOME PROTOCOL';
+          if (st === 'listening') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // LISTENING';
+          else if (st === 'thinking') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // ANALYZING (' + formatShortModelBadge(getActiveGeminiModel()) + ')';
+          else if (st === 'speaking') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // VOICE TRANSMISSION';
+          else el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // ' + proto + ' ONLINE';
+        }
+      }
+
+      function refreshAiCoreBadge() {
+        const hasKey = Boolean(aiConfig.apiKey);
+        if (el.aiCoreDot) {
+          el.aiCoreDot.className = 'status-dot ' + (hasKey ? 'ok' : 'warn');
+        }
+        if (el.aiCoreLabel) {
+          el.aiCoreLabel.textContent = hasKey ? formatShortModelBadge(getActiveGeminiModel()) : 'Connect Gemini';
+        }
+      }
+
       function updateClock() {
         const d = new Date();
         const dateStr = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-        const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const lockStr = vaultMeta.enabled ? (isWorkLocked ? 'Vault locked' : 'AES-GCM active') : 'Local';
-        el.clockSubtitle.textContent = dateStr + ' \u00b7 ' + timeStr + ' \u00b7 ' + lockStr;
+        const locTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        const utcHours = String(d.getUTCHours()).padStart(2, '0');
+        const utcMins = String(d.getUTCMinutes()).padStart(2, '0');
+        const utcTime = utcHours + ':' + utcMins;
+        const lockStr = vaultMeta.enabled ? (isWorkLocked ? 'VAULT LOCKED' : 'AES-256-GCM') : 'LOCAL VAULT';
+        const audioStr = uiPrefs.muted ? 'MUTED' : 'AUDIO ON';
+        el.clockSubtitle.textContent = dateStr + ' \u00b7 ' + locTime + ' (' + utcTime + ' UTC) \u00b7 ' + lockStr;
+        if (el.hudDualClock) {
+          el.hudDualClock.textContent = 'LOC ' + locTime + ' \u00b7 UTC ' + utcTime + ' \u00b7 ' + lockStr + ' \u00b7 ' + audioStr;
+        }
+        refreshAiCoreBadge();
       }
 
       function getHostname(url) {
@@ -3815,9 +4482,12 @@
       }
 
       function updateMetaThemeColor() {
-        const isDark = el.html.getAttribute('data-theme') === 'dark';
+        const th = el.html.getAttribute('data-theme') || 'hud';
         const isHome = currentMode === 'home';
-        const color = isDark ? (isHome ? '#12110f' : '#0c1017') : (isHome ? '#f6f4ef' : '#f4f6f9');
+        let color = '#040811';
+        if (th === 'hud') color = isHome ? '#080604' : '#040811';
+        else if (th === 'dark') color = isHome ? '#12110f' : '#0c1017';
+        else color = isHome ? '#f6f4ef' : '#f4f6f9';
         if (el.metaThemeColor) el.metaThemeColor.setAttribute('content', color);
       }
 
@@ -3834,7 +4504,7 @@
       }
 
       /* =======================================================================
-         VIEW, MODE, THEME, PRIVACY & VAULT LOCK MANAGEMENT
+         VIEW, MODE, THEME, MUTE, PRIVACY & VAULT LOCK MANAGEMENT
          ======================================================================= */
       function setView(viewName) {
         currentView = (viewName === 'workspace' || viewName === 'notes') ? viewName : 'chat';
@@ -3882,12 +4552,13 @@
         closeRoutineForm();
         closeSnippetForm();
         closeSlashMenu();
+        setHudCoreState('standby');
         refreshVaultGateUi();
         renderAll();
       }
 
       function setTheme(theme) {
-        const next = theme === 'dark' ? 'dark' : 'light';
+        const next = (theme === 'hud' || theme === 'dark' || theme === 'light') ? theme : 'hud';
         el.html.setAttribute('data-theme', next);
         uiPrefs.theme = next;
         state.settings.theme = next;
@@ -3896,7 +4567,34 @@
       }
 
       function toggleTheme() {
-        setTheme(el.html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        const cur = el.html.getAttribute('data-theme') || 'hud';
+        const next = cur === 'hud' ? 'dark' : (cur === 'dark' ? 'light' : 'hud');
+        setTheme(next);
+        const label = next === 'hud' ? 'Stark Tactical HUD' : (next === 'dark' ? 'Clean Dark' : 'Clean Light');
+        showToast('Theme: ' + label);
+      }
+
+      function setMuted(muted, silentToast) {
+        uiPrefs.muted = Boolean(muted);
+        if (el.audioIconOn) el.audioIconOn.style.display = uiPrefs.muted ? 'none' : '';
+        if (el.audioIconMuted) el.audioIconMuted.style.display = uiPrefs.muted ? '' : 'none';
+        if (el.audioMuteBtn) {
+          el.audioMuteBtn.classList.toggle('btn-muted', uiPrefs.muted);
+          el.audioMuteBtn.classList.toggle('btn-soft', !uiPrefs.muted);
+        }
+        if (uiPrefs.muted && window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+          setHudCoreState('standby');
+        }
+        saveUiPrefs();
+        updateClock();
+        if (!silentToast) {
+          showToast(uiPrefs.muted ? 'J.A.R.V.I.S. voice & HUD audio muted.' : 'J.A.R.V.I.S. voice & HUD audio active.');
+        }
+      }
+
+      function toggleMuted() {
+        setMuted(!uiPrefs.muted, false);
       }
 
       function setPrivacy(enabled) {
@@ -3937,7 +4635,16 @@
         vaultMeta.encryptDrive = Boolean(encryptDrive);
         isWorkLocked = false;
         saveVaultMeta();
-        encryptedWorkEnvelope = await VaultCrypto.encryptObject(state.modes.work, passphrase);
+        const workPayload = cloneDeep(state.modes.work);
+        if (aiConfig.vaultSync && aiConfig.apiKey) {
+          workPayload.aiVaultSecret = {
+            apiKey: aiConfig.apiKey,
+            model: aiConfig.model,
+            customModel: aiConfig.customModel,
+            callsign: aiConfig.callsign
+          };
+        }
+        encryptedWorkEnvelope = await VaultCrypto.encryptObject(workPayload, passphrase);
         saveState(true);
         resetIdleLockTimer();
         refreshVaultGateUi();
@@ -3950,17 +4657,29 @@
         }
         if (isWorkLocked) return;
         vaultSessionPassphrase = null;
+        aiChatHistory = [];
+        if (window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        }
         state.modes.work = createEmptyWorkMode();
         isWorkLocked = true;
         if (idleLockTimer) clearTimeout(idleLockTimer);
         refreshVaultGateUi();
         renderAll();
-        showToast(isAuto ? 'Work Mode auto-locked due to inactivity.' : 'Work Mode locked.');
+        showToast(isAuto ? 'Work Protocol auto-locked due to inactivity.' : 'Work Protocol locked.');
       }
 
       async function unlockWorkWithPassphrase(passphrase) {
         if (!encryptedWorkEnvelope) throw new Error('No encrypted Work vault found.');
         const decryptedWork = await VaultCrypto.decryptObject(encryptedWorkEnvelope, passphrase);
+        if (decryptedWork && decryptedWork.aiVaultSecret && decryptedWork.aiVaultSecret.apiKey && !aiConfig.apiKey) {
+          aiConfig.apiKey = String(decryptedWork.aiVaultSecret.apiKey).trim();
+          if (decryptedWork.aiVaultSecret.model) aiConfig.model = decryptedWork.aiVaultSecret.model;
+          if (decryptedWork.aiVaultSecret.customModel) aiConfig.customModel = decryptedWork.aiVaultSecret.customModel;
+          if (decryptedWork.aiVaultSecret.callsign !== undefined) aiConfig.callsign = decryptedWork.aiVaultSecret.callsign;
+          saveAiConfig();
+        }
+        if (decryptedWork) delete decryptedWork.aiVaultSecret;
         const def = createDefaultState();
         state.modes.work = normalizeModeData(decryptedWork, def.modes.work);
         vaultSessionPassphrase = passphrase;
@@ -4033,8 +4752,13 @@
         });
 
         const builtins = [
+          { cmd: '/briefing', fill: '/briefing', immediate: true, desc: 'J.A.R.V.I.S. tactical shift status report' },
+          { cmd: '/sweep', fill: '/sweep ', immediate: false, desc: 'Extract & defang all IOCs from log text, active note, or scratchpad' },
+          { cmd: '/ai', fill: '/ai', immediate: true, desc: 'Configure Gemini Pro AI Core, model selector & voice settings' },
+          { cmd: '/ask', fill: '/ask ', immediate: false, desc: 'Send a direct prompt to Gemini Pro AI Core with tool access' },
           { cmd: '/voice', fill: '/voice', immediate: true, desc: 'Start/stop voice speech input (Alt+S)' },
-          { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP, URL, domain, or file hash on VirusTotal' },
+          { cmd: '/mute', fill: '/mute', immediate: true, desc: 'Toggle J.A.R.V.I.S. voice & HUD audio mute (Alt+U)' },
+          { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP(s), URL(s), domain(s), or hash(es) on VirusTotal' },
           { cmd: '/routines', fill: '/routines', immediate: true, desc: 'List all launch routines in chat' },
           { cmd: '/open', fill: '/open ', immediate: false, desc: 'Open a saved link by title or category' },
           { cmd: '/notes', fill: '/notes', immediate: true, desc: 'Open Multi-Notepad Notes Studio' },
@@ -4056,8 +4780,9 @@
           { cmd: '/push', fill: '/push', immediate: true, desc: 'Push workspace to Drive PA/pa-data.json' },
           { cmd: '/export', fill: '/export', immediate: true, desc: 'Download pa-data.json backup' },
           { cmd: '/privacy', fill: '/privacy', immediate: true, desc: 'Toggle Privacy Blur shield' },
-          { cmd: '/theme', fill: '/theme', immediate: true, desc: 'Toggle Light / Dark theme' },
-          { cmd: '/clear', fill: '/clear', immediate: true, desc: 'Clear chat history' },
+          { cmd: '/hud', fill: '/hud', immediate: true, desc: 'Activate Stark Tactical HUD theme' },
+          { cmd: '/theme', fill: '/theme', immediate: true, desc: 'Cycle Stark HUD / Dark / Light theme (Alt+T)' },
+          { cmd: '/clear', fill: '/clear', immediate: true, desc: 'Clear chat & AI session history' },
           { cmd: '/help', fill: '/help', immediate: true, desc: 'Show full command reference' }
         ];
 
@@ -4138,37 +4863,40 @@
         const head = document.createElement('div');
         head.className = 'chat-welcome-head';
         const h2 = document.createElement('h2');
-        h2.textContent = (currentMode === 'work' ? 'Work' : 'Home') + ' Assistant Ready';
+        const cs = aiConfig.callsign ? (', ' + aiConfig.callsign) : '';
+        h2.textContent = 'J.A.R.V.I.S. // ' + (currentMode === 'work' ? 'Work' : 'Home') + ' Protocol Online' + cs;
         const sub = document.createElement('span');
         sub.className = 'card-meta';
-        sub.textContent = 'Type / for commands or = for math';
+        sub.textContent = aiConfig.apiKey
+          ? ('Hybrid Core \u00b7 ' + formatShortModelBadge(getActiveGeminiModel()))
+          : 'Tier A Local Core \u00b7 Tap AI Core for Gemini Pro';
         head.appendChild(h2);
         head.appendChild(sub);
 
         const p = document.createElement('p');
         const modeObj = activeModeData();
         if (currentMode === 'work' && modeObj.links.length === 0) {
-          p.textContent = 'Zero private Work links are stored in public HTML. Connect Google Drive Sync or import pa-data.json from your "PA" Drive folder to load your Work Start links and custom routines.';
+          p.textContent = 'Zero private Work links are stored in public HTML. Connect Google Drive Sync or import pa-data.json from your "PA" folder to load your Work Start links, or tap AI Core to link Gemini Pro.';
         } else {
-          p.textContent = 'Run start routines, calculate inline expressions, manage tasks, control your focus timer, or jump into Notes Studio.';
+          p.textContent = 'Tap the Arc-Reactor orb (or Alt+S) to speak, run 0 ms tactical commands (/check, /sweep, /briefing), or ask multi-step questions via Gemini Pro.';
         }
 
         const grid = document.createElement('div');
         grid.className = 'welcome-grid';
 
         const starters = [];
+        starters.push({ cmd: '/briefing', desc: 'Tactical shift status report' });
         if (currentMode === 'work' && modeObj.links.length === 0) {
           starters.push({ cmd: '/sync', desc: 'Connect Drive PA folder' });
         } else {
-          starters.push({ cmd: currentMode + ' start', desc: 'Launch pinned Start links' });
+          starters.push({ cmd: currentMode + ' start', desc: 'Launch pinned Start routine' });
         }
-        modeObj.routines.slice(0, 2).forEach(function (r) {
+        modeObj.routines.slice(0, 1).forEach(function (r) {
           starters.push({ cmd: r.command, desc: r.name + ' (' + r.linkIds.length + ' links)' });
         });
+        starters.push({ cmd: '/sweep', desc: 'Extract & defang IOCs from notes/pad' });
         starters.push({ cmd: '/notes', desc: 'Open Multi-Notepad Studio' });
-        starters.push({ cmd: '= (1250 * 18%) + 45', desc: 'CSP-safe inline calculator' });
-        starters.push({ cmd: '/timer 25', desc: 'Start 25m focus session' });
-        starters.push({ cmd: '/workspace', desc: 'Open full tools dashboard' });
+        starters.push({ cmd: '/ai', desc: aiConfig.apiKey ? 'Manage Gemini Pro & Voice' : 'Connect Gemini Pro API Key' });
 
         starters.slice(0, 6).forEach(function (s) {
           const btn = document.createElement('button');
@@ -4189,9 +4917,9 @@
         card.appendChild(head);
         card.appendChild(p);
 
+        const row = document.createElement('div');
+        row.className = 'btn-row';
         if (currentMode === 'work' && modeObj.links.length === 0) {
-          const row = document.createElement('div');
-          row.className = 'btn-row';
           const syncB = document.createElement('button');
           syncB.type = 'button';
           syncB.className = 'btn btn-primary btn-sm';
@@ -4204,11 +4932,107 @@
           impB.addEventListener('click', function () { el.importJsonFile.click(); });
           row.appendChild(syncB);
           row.appendChild(impB);
-          card.appendChild(row);
         }
+        if (!aiConfig.apiKey) {
+          const aiB = document.createElement('button');
+          aiB.type = 'button';
+          aiB.className = 'btn btn-soft btn-sm';
+          aiB.textContent = 'Connect Gemini Pro Core';
+          aiB.addEventListener('click', openAiModal);
+          row.appendChild(aiB);
+        }
+        if (row.children.length > 0) card.appendChild(row);
 
         card.appendChild(grid);
         el.consoleFeed.appendChild(card);
+      }
+
+      function appendInlineFormatted(parent, lineText) {
+        const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+        let lastIdx = 0;
+        let m;
+        while ((m = pattern.exec(lineText)) !== null) {
+          if (m.index > lastIdx) {
+            parent.appendChild(document.createTextNode(lineText.slice(lastIdx, m.index)));
+          }
+          const tok = m[0];
+          if (tok.startsWith('**') && tok.endsWith('**')) {
+            const strong = document.createElement('strong');
+            strong.textContent = tok.slice(2, -2);
+            parent.appendChild(strong);
+          } else if (tok.startsWith('`') && tok.endsWith('`')) {
+            const code = document.createElement('code');
+            code.textContent = tok.slice(1, -1);
+            parent.appendChild(code);
+          }
+          lastIdx = m.index + tok.length;
+        }
+        if (lastIdx < lineText.length) {
+          parent.appendChild(document.createTextNode(lineText.slice(lastIdx)));
+        }
+      }
+
+      function renderSafeBubbleMarkdown(container, rawText) {
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-md';
+        const lines = String(rawText || '').split('\n');
+        let inCode = false;
+        let codeLines = [];
+        let listEl = null;
+
+        function flushList() {
+          if (listEl) {
+            wrap.appendChild(listEl);
+            listEl = null;
+          }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.trim().startsWith('```')) {
+            flushList();
+            if (!inCode) {
+              inCode = true;
+              codeLines = [];
+            } else {
+              const pre = document.createElement('pre');
+              pre.className = 'msg-pre';
+              pre.textContent = codeLines.join('\n');
+              wrap.appendChild(pre);
+              inCode = false;
+            }
+            continue;
+          }
+          if (inCode) {
+            codeLines.push(line);
+            continue;
+          }
+          const trimmed = line.trim();
+          if (!trimmed) {
+            flushList();
+            continue;
+          }
+          const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/) || trimmed.match(/^\d+\.\s+(.+)$/);
+          if (bulletMatch) {
+            if (!listEl) listEl = document.createElement('ul');
+            const li = document.createElement('li');
+            appendInlineFormatted(li, bulletMatch[1]);
+            listEl.appendChild(li);
+            continue;
+          }
+          flushList();
+          const p = document.createElement('p');
+          appendInlineFormatted(p, trimmed.replace(/^#{1,4}\s+/, ''));
+          wrap.appendChild(p);
+        }
+        flushList();
+        if (inCode && codeLines.length > 0) {
+          const pre = document.createElement('pre');
+          pre.className = 'msg-pre';
+          pre.textContent = codeLines.join('\n');
+          wrap.appendChild(pre);
+        }
+        container.appendChild(wrap);
       }
 
       function addConsoleMessage(role, text, options) {
@@ -4222,7 +5046,15 @@
         const head = document.createElement('div');
         head.className = 'msg-head';
         const who = document.createElement('span');
-        who.textContent = role === 'user' ? ('you \u00b7 ' + currentMode) : (role === 'error' ? 'error' : 'assistant');
+        if (role === 'user') {
+          who.textContent = 'you \u00b7 ' + currentMode;
+        } else if (role === 'error') {
+          who.textContent = 'j.a.r.v.i.s. \u00b7 alert';
+        } else {
+          who.textContent = opts.aiModel
+            ? ('j.a.r.v.i.s. \u00b7 ' + formatShortModelBadge(opts.aiModel).toLowerCase())
+            : 'j.a.r.v.i.s.';
+        }
         const stamp = document.createElement('span');
         stamp.textContent = formatTimeNow();
         head.appendChild(who);
@@ -4230,7 +5062,11 @@
 
         const bubble = document.createElement('div');
         bubble.className = 'msg-bubble';
-        bubble.textContent = text;
+        if (opts.markdown) {
+          renderSafeBubbleMarkdown(bubble, text);
+        } else {
+          bubble.textContent = text;
+        }
 
         if (opts.pre) {
           const pre = document.createElement('pre');
@@ -4288,6 +5124,18 @@
         wrap.appendChild(bubble);
         el.consoleFeed.appendChild(wrap);
         el.consoleFeed.scrollTop = el.consoleFeed.scrollHeight;
+
+        if (role === 'assistant') {
+          if (!opts.silentSfx && typeof JarvisAudio !== 'undefined') JarvisAudio.playConfirm();
+          if (opts.speak !== false && typeof JarvisVoice !== 'undefined') {
+            JarvisVoice.speak(opts.spokenText || text);
+          }
+        } else if (role === 'error') {
+          if (!opts.silentSfx && typeof JarvisAudio !== 'undefined') JarvisAudio.playError();
+          if (opts.speak === true && typeof JarvisVoice !== 'undefined') {
+            JarvisVoice.speak(opts.spokenText || text);
+          }
+        }
       }
 
       function launchLinksGroup(linksToOpen, label) {
@@ -4686,8 +5534,964 @@
         const statusSummary = opened.length === lookups.length
           ? ('Checked ' + lookups.length + ' indicators on VirusTotal (all ' + opened.length + ' tabs opened):')
           : ('Checked ' + lookups.length + ' indicators on VirusTotal (' + opened.length + '/' + lookups.length + ' tabs opened \u2014 tap any option below, or allow pop-ups to open all at once):');
-        addConsoleMessage('assistant', statusSummary, { links: allChips, buttons: multiButtons });
+        addConsoleMessage('assistant', statusSummary, {
+          links: allChips,
+          buttons: multiButtons,
+          spokenText: 'Queued ' + lookups.length + ' indicators for VirusTotal inspection.'
+        });
         return true;
+      }
+
+      /* =======================================================================
+         J.A.R.V.I.S. AUDIO SYNTHESIZER, REAL-TIME MIC REACTIVITY & VOICE TTS
+         ======================================================================= */
+      const JarvisAudio = (function () {
+        let ctx = null;
+        let micStream = null;
+        let micSource = null;
+        let analyser = null;
+        let rafId = null;
+
+        function ensureCtx() {
+          const Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return null;
+          if (!ctx) ctx = new Ctor();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(function () {});
+          }
+          return ctx;
+        }
+
+        function canPlaySfx() {
+          return !uiPrefs.muted && aiConfig.sfx !== false;
+        }
+
+        function tone(freq, endFreq, durationSec, gainVal, type, delaySec) {
+          if (!canPlaySfx()) return;
+          try {
+            const c = ensureCtx();
+            if (!c) return;
+            const start = c.currentTime + (delaySec || 0);
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            if (endFreq && endFreq !== freq) {
+              osc.frequency.exponentialRampToValueAtTime(endFreq, start + durationSec);
+            }
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(gainVal || 0.032, start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(start);
+            osc.stop(start + durationSec + 0.015);
+          } catch (e) { /* ignore audio policy errors */ }
+        }
+
+        function playWake() {
+          tone(540, 820, 0.09, 0.034, 'sine', 0);
+          tone(820, 1080, 0.11, 0.026, 'triangle', 0.065);
+        }
+
+        function playConfirm() {
+          tone(760, 960, 0.065, 0.022, 'sine', 0);
+        }
+
+        function playComplete() {
+          tone(587.33, 587.33, 0.12, 0.035, 'sine', 0);
+          tone(880, 880, 0.18, 0.032, 'triangle', 0.09);
+        }
+
+        function playError() {
+          tone(320, 220, 0.14, 0.028, 'triangle', 0);
+        }
+
+        async function startMicVisualizer() {
+          stopMicVisualizer();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+          try {
+            const c = ensureCtx();
+            if (!c) return;
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            micSource = c.createMediaStreamSource(micStream);
+            analyser = c.createAnalyser();
+            analyser.fftSize = 128;
+            micSource.connect(analyser);
+            const data = new Uint8Array(analyser.frequencyBinCount);
+            function tick() {
+              if (!analyser) return;
+              analyser.getByteFrequencyData(data);
+              let sum = 0;
+              for (let i = 0; i < data.length; i++) sum += data[i];
+              const avg = sum / (data.length * 255);
+              const scale = (1 + Math.min(0.45, avg * 1.45)).toFixed(3);
+              if (el.jarvisOrbBtn) el.jarvisOrbBtn.style.setProperty('--voice-scale', scale);
+              rafId = requestAnimationFrame(tick);
+            }
+            tick();
+          } catch (e) {
+            // SpeechRecognition may hold exclusive mic access on mobile; CSS pulse handles visual feedback gracefully
+          }
+        }
+
+        function stopMicVisualizer() {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+          if (micStream) {
+            micStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+            micStream = null;
+          }
+          analyser = null;
+          if (el.jarvisOrbBtn) el.jarvisOrbBtn.style.setProperty('--voice-scale', '1');
+        }
+
+        return {
+          playWake: playWake,
+          playConfirm: playConfirm,
+          playComplete: playComplete,
+          playError: playError,
+          startMicVisualizer: startMicVisualizer,
+          stopMicVisualizer: stopMicVisualizer
+        };
+      })();
+
+      const JarvisVoice = (function () {
+        let preferredVoice = null;
+
+        function pickJarvisVoice() {
+          if (!window.speechSynthesis) return null;
+          const voices = window.speechSynthesis.getVoices() || [];
+          if (!voices.length) return null;
+          const rankedPatterns = [
+            /google uk english male/i,
+            /\bdaniel\b/i,
+            /microsoft ryan/i,
+            /microsoft george/i,
+            /\barthur\b/i,
+            /\boliver\b/i,
+            /en-gb.*male/i,
+            /en-gb/i,
+            /google us english/i,
+            /en-us/i
+          ];
+          for (let i = 0; i < rankedPatterns.length; i++) {
+            const hit = voices.find(function (v) {
+              return rankedPatterns[i].test(v.name + ' ' + v.lang);
+            });
+            if (hit) return hit;
+          }
+          return voices[0];
+        }
+
+        if (window.speechSynthesis) {
+          window.speechSynthesis.onvoiceschanged = function () {
+            preferredVoice = pickJarvisVoice();
+          };
+        }
+
+        function cleanForSpeech(rawText) {
+          let s = String(rawText || '')
+            .replace(/```[\s\S]*?```/g, ' ')
+            .replace(/`([^`]+)`/g, '$1')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/hxxps?:\/\/\S+/gi, 'the target URL')
+            .replace(/https?:\/\/\S+/gi, 'the link')
+            .replace(/\b[a-f0-9]{32,64}\b/gi, 'the file hash')
+            .replace(/\[\.\]/g, '.')
+            .replace(/[|#*_~>]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (s.length > 260) {
+            const cut = s.slice(0, 260);
+            const dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+            s = dot > 70 ? cut.slice(0, dot + 1) : (cut + '...');
+          }
+          return s;
+        }
+
+        function speak(text, force) {
+          if (!window.speechSynthesis) return;
+          if (!force && (uiPrefs.muted || aiConfig.voiceReply === false)) return;
+          const spoken = cleanForSpeech(text);
+          if (!spoken) return;
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(spoken);
+            if (!preferredVoice) preferredVoice = pickJarvisVoice();
+            if (preferredVoice) utter.voice = preferredVoice;
+            utter.rate = 1.03;
+            utter.pitch = 0.94;
+            utter.volume = 0.92;
+            utter.onstart = function () {
+              if (!isListeningVoice && !aiBusy) setHudCoreState('speaking');
+            };
+            utter.onend = function () {
+              if (!isListeningVoice && !aiBusy) setHudCoreState('standby');
+            };
+            utter.onerror = function () {
+              if (!isListeningVoice && !aiBusy) setHudCoreState('standby');
+            };
+            window.speechSynthesis.speak(utter);
+          } catch (e) { /* ignore TTS errors */ }
+        }
+
+        function stop() {
+          if (window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          if (!isListeningVoice && !aiBusy) setHudCoreState('standby');
+        }
+
+        return { speak: speak, stop: stop };
+      })();
+
+      /* =======================================================================
+         TIER A LOCAL J.A.R.V.I.S. TACTICAL SKILLS (BRIEFING & LOG IOC SWEEP)
+         ======================================================================= */
+      function getShiftBriefingData() {
+        const d = new Date();
+        const locTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        const utcTime = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC';
+        const m = activeModeData();
+        const openTasks = m.tasks.filter(function (t) { return !t.done; });
+        const highTasks = openTasks.filter(function (t) { return t.priority === 'high'; });
+        const pinnedNotes = m.notes.filter(function (n) { return n.pinned; });
+        const padLines = (m.scratchpad || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).length;
+        return {
+          mode: currentMode.toUpperCase(),
+          localTime: locTime,
+          utcTime: utcTime,
+          openTasksCount: openTasks.length,
+          highTasks: highTasks.map(function (t) { return t.text; }),
+          allOpenTasks: openTasks.slice(0, 8).map(function (t) { return '[' + t.priority.toUpperCase() + '] ' + t.text; }),
+          timerState: (timerRunning ? 'ACTIVE' : 'STANDBY') + ' (' + timerPhase + ' ' + formatTimerDigits(timerRemainingSec) + ')',
+          sessionsCompleted: m.sessionsCompleted || 0,
+          routinesCount: 1 + m.routines.length,
+          linksCount: m.links.length,
+          notesCount: m.notes.length,
+          pinnedNotes: pinnedNotes.map(function (n) { return n.title; }),
+          scratchpadLines: padLines,
+          vaultStatus: vaultMeta.enabled ? (isWorkLocked ? 'LOCKED' : 'AES-256-GCM ACTIVE') : 'UNENCRYPTED LOCAL',
+          driveSyncStatus: (syncConfig.url && syncConfig.token)
+            ? ('CONNECTED' + (syncConfig.lastSyncedAt ? (' (last sync ' + new Date(syncConfig.lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')') : ''))
+            : 'LOCAL ONLY',
+          aiCoreStatus: aiConfig.apiKey ? formatShortModelBadge(getActiveGeminiModel()) : 'TIER A LOCAL CORE'
+        };
+      }
+
+      function runShiftBriefing() {
+        const b = getShiftBriefingData();
+        const call = aiConfig.callsign ? (', ' + aiConfig.callsign) : '';
+        const hour = new Date().getHours();
+        const greeting = hour < 12 ? 'Good morning' : (hour < 18 ? 'Good afternoon' : 'Good evening');
+        const headline = greeting + call + '. Here is your ' + b.mode + ' Protocol tactical briefing:';
+        const lines = [
+          'TIME       : ' + b.localTime + ' Local  |  ' + b.utcTime,
+          'AI CORE    : ' + b.aiCoreStatus + '  |  VAULT: ' + b.vaultStatus,
+          'DRIVE SYNC : ' + b.driveSyncStatus,
+          'TASKS      : ' + b.openTasksCount + ' open (' + b.highTasks.length + ' HIGH priority)',
+          'TIMER      : ' + b.timerState + '  |  Sessions completed: ' + b.sessionsCompleted,
+          'KNOWLEDGE  : ' + b.notesCount + ' notepads (' + b.pinnedNotes.length + ' pinned)  |  Scratchpad: ' + b.scratchpadLines + ' lines'
+        ];
+        if (b.highTasks.length > 0) {
+          lines.push('', 'HIGH PRIORITY TARGETS:');
+          b.highTasks.slice(0, 5).forEach(function (t, i) {
+            lines.push('  ' + (i + 1) + '. ' + t);
+          });
+        }
+        const spoken = greeting + call + '. ' + b.mode + ' protocol is online. It is ' + b.localTime + ', ' + b.utcTime + '. ' +
+          (b.openTasksCount === 0
+            ? 'Your task queue is clear.'
+            : ('You have ' + b.openTasksCount + ' open task' + (b.openTasksCount === 1 ? '' : 's') +
+              (b.highTasks.length > 0 ? (', including ' + b.highTasks.length + ' high priority: ' + b.highTasks[0] + '.') : '.'))) +
+          (timerRunning ? (' Focus timer is active with ' + formatTimerDigits(timerRemainingSec) + ' remaining.') : '');
+
+        addConsoleMessage('assistant', headline, {
+          pre: lines.join('\n'),
+          spokenText: spoken,
+          buttons: [
+            { label: 'Launch ' + (currentMode === 'work' ? 'Work' : 'Home') + ' Start', onClick: function () { runStartRoutine(currentMode); } },
+            { label: 'Open Tasks (' + b.openTasksCount + ')', onClick: function () { setView('workspace'); setActiveTab('tasks'); } },
+            { label: 'IOC Sweep', onClick: function () { runIocSweep(''); } }
+          ]
+        });
+        return true;
+      }
+
+      function extractIocsFromLogText(rawText) {
+        const src = String(rawText || '');
+        if (!src.trim()) return { lookups: [], cves: [] };
+
+        const candidates = [];
+        // 1. URLs (http/https/hxxp/hxxps, including defanged [.] and [/])
+        const urlRegex = /\b(?:https?|hxxps?)(?::|\[:\])\/\/[^\s"'<>)]+/gi;
+        const urlMatches = src.match(urlRegex) || [];
+        urlMatches.forEach(function (u) {
+          let trimmedUrl = u.replace(/[.,;!?]+$/, '');
+          if (trimmedUrl.endsWith(']') && !trimmedUrl.endsWith('[.]') && !trimmedUrl.endsWith('[/]')) {
+            trimmedUrl = trimmedUrl.slice(0, -1);
+          }
+          candidates.push(trimmedUrl);
+        });
+
+        // 2. SHA-256, SHA-1, MD5 file hashes
+        const hashMatches = src.match(/\b(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{40}|[a-fA-F0-9]{32})\b/g) || [];
+        hashMatches.forEach(function (h) { candidates.push(h); });
+
+        // 3. IPv4 (normal & defanged [.])
+        const ipMatches = src.match(/\b\d{1,3}(?:\.|\[\.\]|\(\.\))\d{1,3}(?:\.|\[\.\]|\(\.\))\d{1,3}(?:\.|\[\.\]|\(\.\))\d{1,3}\b/g) || [];
+        ipMatches.forEach(function (ip) { candidates.push(ip); });
+
+        // 4. Defanged domains (e.g. evil[.]com) & bare domains not already part of URLs
+        const scrubbedUrls = src.replace(urlRegex, ' ');
+        const domMatches = scrubbedUrls.match(/\b[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:(?:\.|\[\.\]|\(\.\))[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?!\d)\b/g) || [];
+        const commonFileExts = new Set(['json', 'html', 'js', 'css', 'ts', 'md', 'txt', 'log', 'csv', 'png', 'jpg', 'svg', 'pdf', 'exe', 'dll', 'zip', 'local']);
+        domMatches.forEach(function (d) {
+          const ref = refangIndicator(d);
+          if (parseIpv4Candidate(ref)) return;
+          const tld = (ref.split('.').pop() || '').toLowerCase();
+          if (tld.length >= 2 && /[a-z]/i.test(tld) && (!commonFileExts.has(tld) || /\[\.\]/.test(d))) {
+            candidates.push(d);
+          }
+        });
+
+        // 5. CVEs
+        const cveSet = new Set();
+        (src.match(/\bCVE-\d{4}-\d{4,7}\b/gi) || []).forEach(function (c) { cveSet.add(c.toUpperCase()); });
+
+        const seenUrls = new Set();
+        const lookups = [];
+        candidates.forEach(function (cand) {
+          const lk = buildVirusTotalLookup(cand);
+          if (lk && lk.type !== 'VT Search' && !seenUrls.has(lk.url)) {
+            seenUrls.add(lk.url);
+            lookups.push(lk);
+          }
+        });
+
+        return { lookups: lookups, cves: Array.from(cveSet) };
+      }
+
+      function runIocSweep(optionalArg) {
+        let targetText = String(optionalArg || '').trim();
+        let sourceLabel = 'provided text';
+        if (!targetText || /^(?:scratchpad|pad)$/i.test(targetText)) {
+          targetText = activeModeData().scratchpad || '';
+          sourceLabel = 'Quick Scratchpad';
+        } else if (/^(?:note|notes|active note|notepad)$/i.test(targetText)) {
+          ensureActiveNote();
+          const n = getActiveNote();
+          targetText = n ? n.body : '';
+          sourceLabel = n ? ('notepad "' + n.title + '"') : 'active notepad';
+        }
+
+        // If default scratchpad was empty, also scan active note automatically
+        if (!optionalArg && !targetText.trim()) {
+          ensureActiveNote();
+          const n = getActiveNote();
+          if (n && n.body) {
+            targetText = n.body;
+            sourceLabel = 'notepad "' + n.title + '"';
+          }
+        } else if (!optionalArg) {
+          ensureActiveNote();
+          const n = getActiveNote();
+          if (n && n.body) {
+            targetText = targetText + '\n' + n.body;
+            sourceLabel = 'Quick Scratchpad & active notepad "' + n.title + '"';
+          }
+        }
+
+        const res = extractIocsFromLogText(targetText);
+        if (res.lookups.length === 0 && res.cves.length === 0) {
+          addConsoleMessage(
+            'assistant',
+            'IOC sweep complete on ' + sourceLabel + ': zero IPs, URLs, domains, hashes, or CVEs detected. Tip: run "/sweep <paste raw SIEM log>" or paste indicators into your Quick Scratchpad.'
+          );
+          return true;
+        }
+
+        const chips = res.lookups.map(function (item) {
+          return {
+            title: item.type + ': ' + shortenVtChipLabel(item.defanged, 44),
+            url: item.url,
+            tooltip: item.type + ' \u2014 ' + item.defanged
+          };
+        });
+        res.cves.forEach(function (cve) {
+          chips.push({
+            title: cve,
+            url: 'https://www.virustotal.com/gui/search/' + encodeURIComponent(cve),
+            tooltip: 'VirusTotal Search \u2014 ' + cve
+          });
+        });
+
+        const defangedLines = res.lookups.map(function (i) { return i.type + ': ' + i.defanged; })
+          .concat(res.cves.map(function (c) { return 'CVE: ' + c; }));
+
+        const btns = [
+          {
+            label: 'Copy All Defanged (' + defangedLines.length + ')',
+            onClick: function () { copyText(defangedLines.join('\n'), 'Extracted IOCs'); }
+          }
+        ];
+        if (res.lookups.length > 0 && res.lookups.length <= 8) {
+          btns.push({
+            label: 'Launch All ' + res.lookups.length + ' on VirusTotal',
+            onClick: function () {
+              res.lookups.forEach(function (item) {
+                window.open(item.url, '_blank', 'noopener,noreferrer');
+              });
+            }
+          });
+        }
+
+        const totalFound = res.lookups.length + res.cves.length;
+        addConsoleMessage(
+          'assistant',
+          'IOC sweep extracted ' + totalFound + ' indicator' + (totalFound === 1 ? '' : 's') + ' from ' + sourceLabel + ':',
+          {
+            pre: defangedLines.join('\n'),
+            links: chips,
+            buttons: btns,
+            spokenText: 'IOC sweep complete. Extracted ' + totalFound + ' indicator' + (totalFound === 1 ? '' : 's') + ' from ' + sourceLabel + '.'
+          }
+        );
+        return true;
+      }
+
+      /* =======================================================================
+         TIER B GEMINI PRO AI CORE & MULTI-TOOL EXECUTION ENGINE
+         ======================================================================= */
+      function setAiStatusBox(kind, text) {
+        if (!el.aiStatusBox) return;
+        el.aiStatusBox.className = 'sync-status-box' + (kind ? (' ' + kind) : '');
+        el.aiStatusBox.textContent = text;
+      }
+
+      function refreshAiModalInputs() {
+        el.aiKeyInput.value = aiConfig.apiKey || '';
+        const hasPreset = Array.from(el.aiModelSelect.options).some(function (o) { return o.value === aiConfig.model; });
+        if (hasPreset) {
+          el.aiModelSelect.value = aiConfig.model;
+        }
+        el.aiCustomModelInput.value = aiConfig.customModel || '';
+        el.aiAutoFallbackCheck.checked = aiConfig.autoFallback !== false;
+        el.aiVaultSyncCheck.checked = aiConfig.vaultSync !== false;
+        el.aiCallsignInput.value = aiConfig.callsign || '';
+        el.aiVoiceReplyCheck.checked = aiConfig.voiceReply !== false;
+        el.aiSfxCheck.checked = aiConfig.sfx !== false;
+        if (aiConfig.apiKey) {
+          setAiStatusBox('ok', 'Active Brain: Hybrid Local + ' + getActiveGeminiModel());
+        } else {
+          setAiStatusBox('', 'Status: Tier A Local Core active (paste a Gemini API key to unlock Tier B Pro reasoning)');
+        }
+      }
+
+      function readAndSaveAiModalInputs() {
+        aiConfig.apiKey = el.aiKeyInput.value.trim();
+        aiConfig.model = el.aiModelSelect.value || 'gemini-3.1-pro-preview';
+        aiConfig.customModel = el.aiCustomModelInput.value.trim().replace(/^models\//, '');
+        aiConfig.autoFallback = el.aiAutoFallbackCheck.checked;
+        aiConfig.vaultSync = el.aiVaultSyncCheck.checked;
+        aiConfig.callsign = el.aiCallsignInput.value.trim();
+        aiConfig.voiceReply = el.aiVoiceReplyCheck.checked;
+        aiConfig.sfx = el.aiSfxCheck.checked;
+        saveAiConfig();
+        if (vaultMeta.enabled && !isWorkLocked) saveState(false);
+        refreshAiCoreBadge();
+        updateClock();
+      }
+
+      function openAiModal() {
+        refreshAiModalInputs();
+        el.aiModalBackdrop.classList.add('open');
+      }
+
+      function closeAiModal() {
+        el.aiModalBackdrop.classList.remove('open');
+      }
+
+      async function fetchAvailableGeminiModels() {
+        readAndSaveAiModalInputs();
+        if (!aiConfig.apiKey) {
+          setAiStatusBox('err', 'Paste your Google AI Studio API key first, then click Detect Available Models.');
+          return;
+        }
+        setAiStatusBox('', 'Querying generativelanguage.googleapis.com/v1beta/models...');
+        try {
+          const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+            method: 'GET',
+            headers: { 'x-goog-api-key': aiConfig.apiKey }
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (!resp.ok) {
+            throw new Error((data.error && data.error.message) || ('HTTP ' + resp.status));
+          }
+          const models = (data.models || []).filter(function (m) {
+            return m && m.name && Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.indexOf('generateContent') !== -1 &&
+              /gemini/i.test(m.name) &&
+              !/image|tts|embedding|veo|lyria|aqa|bisheng/i.test(m.name);
+          });
+          if (!models.length) {
+            setAiStatusBox('err', 'No text generation Gemini models returned for this key.');
+            return;
+          }
+          models.sort(function (a, b) {
+            function rank(n) {
+              if (/gemini-4/i.test(n)) return 1;
+              if (/3\.1-pro|3-pro/i.test(n)) return 2;
+              if (/3\.8-flash/i.test(n)) return 3;
+              if (/3\.6-flash|3\.5-flash/i.test(n)) return 4;
+              if (/pro/i.test(n)) return 5;
+              return 6;
+            }
+            return rank(a.name) - rank(b.name);
+          });
+
+          const prevSelected = getActiveGeminiModel();
+          el.aiModelSelect.textContent = '';
+          models.forEach(function (m) {
+            const id = m.name.replace(/^models\//, '');
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = (m.displayName ? (m.displayName + ' (' + id + ')') : id);
+            el.aiModelSelect.appendChild(opt);
+          });
+          const matchPrev = Array.from(el.aiModelSelect.options).some(function (o) { return o.value === prevSelected; });
+          if (matchPrev) el.aiModelSelect.value = prevSelected;
+          aiConfig.model = el.aiModelSelect.value;
+          saveAiConfig();
+          refreshAiCoreBadge();
+          setAiStatusBox('ok', 'Detected ' + models.length + ' live Gemini models! Selected: ' + el.aiModelSelect.value);
+        } catch (err) {
+          setAiStatusBox('err', 'Model detection error: ' + err.message);
+        }
+      }
+
+      async function testGeminiConnection() {
+        readAndSaveAiModalInputs();
+        if (!aiConfig.apiKey) {
+          setAiStatusBox('err', 'Enter your Gemini API key first.');
+          return;
+        }
+        const model = getActiveGeminiModel();
+        setAiStatusBox('', 'Testing ' + model + '...');
+        try {
+          const res = await callGeminiGenerateContent(model, [
+            { role: 'user', parts: [{ text: 'Reply in one short sentence as J.A.R.V.I.S. confirming tactical core handshake.' }] }
+          ], false);
+          setAiStatusBox('ok', '[' + res.usedModel + '] ' + (res.text || 'Handshake verified.'));
+          JarvisVoice.speak(res.text || 'Tactical core online.');
+        } catch (err) {
+          setAiStatusBox('err', 'Connection failed: ' + err.message);
+        }
+      }
+
+      const JARVIS_TOOL_DECLARATIONS = [
+        {
+          name: 'check_virustotal',
+          description: 'Open VirusTotal reports for one or more IPv4/IPv6 addresses, domains, URLs, or MD5/SHA-1/SHA-256 file hashes (supports comma or space separated lists and defanged IOCs).',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              indicators: { type: 'STRING', description: 'One or more comma/space-separated IPs, URLs, domains, or hashes.' }
+            },
+            required: ['indicators']
+          }
+        },
+        {
+          name: 'sweep_text_for_iocs',
+          description: 'Extract and defang all IPs, URLs, domains, hashes, and CVEs from the user Quick Scratchpad, active Note in Notes Studio, or custom log text.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              source: { type: 'STRING', description: 'One of: scratchpad, active_note, or custom.' },
+              text: { type: 'STRING', description: 'Raw text to scan if source is custom.' }
+            },
+            required: ['source']
+          }
+        },
+        {
+          name: 'get_tactical_briefing',
+          description: 'Read current system telemetry: Local/UTC time, active protocol mode (Work/Home), open and high-priority tasks, active focus timer, notepad titles, scratchpad preview, and Drive sync status.',
+          parameters: { type: 'OBJECT', properties: {} }
+        },
+        {
+          name: 'launch_workspace_routine',
+          description: 'Launch a link routine (such as "work start", "home start", or any custom routine like "ai start" or "soc start") or open a saved link matching a query.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              query: { type: 'STRING', description: 'Routine name/command (e.g. "work start") or saved link title.' }
+            },
+            required: ['query']
+          }
+        },
+        {
+          name: 'manage_tasks',
+          description: 'List open tasks, add a new task with high/med/low priority, or mark an existing task completed.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              action: { type: 'STRING', description: 'One of: list, add, complete.' },
+              text: { type: 'STRING', description: 'Task description to add, or task text/number to complete.' },
+              priority: { type: 'STRING', description: 'Priority when adding: high, med, or low.' }
+            },
+            required: ['action']
+          }
+        },
+        {
+          name: 'manage_notes',
+          description: 'Read active notepad or scratchpad, create a new notepad in Notes Studio, or append timestamped content to the active notepad or scratchpad.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              action: { type: 'STRING', description: 'One of: read_active, read_scratchpad, list_notes, create_note, append_active, append_scratchpad.' },
+              title: { type: 'STRING', description: 'Title when creating a new note.' },
+              content: { type: 'STRING', description: 'Markdown body or text line to write/append.' },
+              tag: { type: 'STRING', description: 'Optional tag for create_note.' }
+            },
+            required: ['action']
+          }
+        },
+        {
+          name: 'control_focus_timer',
+          description: 'Start, pause, or reset the Focus or Break timer.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              action: { type: 'STRING', description: 'One of: start, break, pause, reset.' },
+              minutes: { type: 'NUMBER', description: 'Duration in minutes (1 to 180) for start or break.' }
+            },
+            required: ['action']
+          }
+        },
+        {
+          name: 'control_system',
+          description: 'Switch Work/Home mode, switch Chat/Workspace/Notes view, change Stark HUD/Dark/Light theme, toggle voice mute, toggle privacy blur, or lock Work Vault.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              mode: { type: 'STRING', description: 'Optional: work or home' },
+              view: { type: 'STRING', description: 'Optional: chat, workspace, or notes' },
+              theme: { type: 'STRING', description: 'Optional: hud, dark, or light' },
+              mute: { type: 'BOOLEAN', description: 'Optional: true to mute audio, false to unmute' },
+              privacy: { type: 'BOOLEAN', description: 'Optional: true to enable privacy blur, false to disable' },
+              lock_work: { type: 'BOOLEAN', description: 'Optional: true to lock Work Mode AES-GCM vault' }
+            }
+          }
+        }
+      ];
+
+      function executeJarvisToolCall(fnName, args) {
+        const a = args || {};
+        try {
+          if (fnName === 'check_virustotal') {
+            const ok = runVirusTotalFromArgs(String(a.indicators || ''));
+            return { ok: ok, summary: 'Executed VirusTotal lookup for: ' + String(a.indicators || '') };
+          }
+          if (fnName === 'sweep_text_for_iocs') {
+            const src = String(a.source || 'scratchpad').toLowerCase();
+            if (src === 'custom' && a.text) runIocSweep(String(a.text));
+            else if (src === 'active_note') runIocSweep('active note');
+            else runIocSweep('scratchpad');
+            return { ok: true, summary: 'Executed IOC sweep on ' + src };
+          }
+          if (fnName === 'get_tactical_briefing') {
+            const b = getShiftBriefingData();
+            ensureActiveNote();
+            const n = getActiveNote();
+            b.activeNoteTitle = n ? n.title : null;
+            b.activeNotePreview = n ? String(n.body || '').slice(0, 1200) : '';
+            b.scratchpadPreview = String(activeModeData().scratchpad || '').slice(0, 1200);
+            return b;
+          }
+          if (fnName === 'launch_workspace_routine') {
+            const q = String(a.query || '').trim().toLowerCase();
+            if (q === 'work start' || q === 'work') { runStartRoutine('work'); return { ok: true, launched: 'Work Start' }; }
+            if (q === 'home start' || q === 'home') { runStartRoutine('home'); return { ok: true, launched: 'Home Start' }; }
+            const rHit = activeModeData().routines.find(function (r) {
+              return r.command.toLowerCase() === q || r.name.toLowerCase().indexOf(q) !== -1;
+            });
+            if (rHit) { runCustomRoutine(rHit); return { ok: true, launched: rHit.name }; }
+            const lHit = activeModeData().links.find(function (l) {
+              return l.title.toLowerCase().indexOf(q) !== -1 || (l.category && l.category.toLowerCase().indexOf(q) !== -1);
+            });
+            if (lHit) {
+              window.open(lHit.url, '_blank', 'noopener,noreferrer');
+              return { ok: true, openedLink: lHit.title };
+            }
+            return { ok: false, error: 'No routine or saved link matched "' + q + '".' };
+          }
+          if (fnName === 'manage_tasks') {
+            const act = String(a.action || 'list').toLowerCase();
+            const tasks = activeModeData().tasks;
+            if (act === 'add' && a.text) {
+              const pr = (a.priority === 'high' || a.priority === 'low') ? a.priority : 'med';
+              addTask(String(a.text).trim(), pr);
+              return { ok: true, added: a.text, priority: pr };
+            }
+            if (act === 'complete' && a.text) {
+              const q = String(a.text).trim();
+              const idx = Number(q);
+              const target = (Number.isInteger(idx) && idx >= 1 && idx <= tasks.length)
+                ? tasks[idx - 1]
+                : tasks.find(function (t) { return !t.done && t.text.toLowerCase().indexOf(q.toLowerCase()) !== -1; });
+              if (!target) return { ok: false, error: 'No matching open task found.' };
+              target.done = true;
+              saveState();
+              renderTasks();
+              return { ok: true, completed: target.text };
+            }
+            return {
+              ok: true,
+              tasks: tasks.map(function (t, i) { return { index: i + 1, text: t.text, priority: t.priority, done: t.done }; })
+            };
+          }
+          if (fnName === 'manage_notes') {
+            const act = String(a.action || 'read_active').toLowerCase();
+            ensureActiveNote();
+            const active = getActiveNote();
+            if (act === 'read_active') {
+              return active ? { ok: true, title: active.title, tag: active.tag, body: active.body } : { ok: false, error: 'No active note.' };
+            }
+            if (act === 'read_scratchpad') {
+              return { ok: true, scratchpad: activeModeData().scratchpad || '' };
+            }
+            if (act === 'list_notes') {
+              return {
+                ok: true,
+                notes: activeModeData().notes.map(function (n) { return { title: n.title, tag: n.tag, pinned: n.pinned, length: (n.body || '').length }; })
+              };
+            }
+            if (act === 'create_note') {
+              const title = String(a.title || 'J.A.R.V.I.S. Note').trim();
+              const body = '# ' + title + '\n\n' + String(a.content || '').trim() + '\n';
+              createNewNote(title, body, String(a.tag || 'jarvis'));
+              return { ok: true, created: title };
+            }
+            if (act === 'append_active' && active && a.content) {
+              const prefix = active.body && !active.body.endsWith('\n') ? '\n' : '';
+              active.body += prefix + '- [' + formatTimeNow() + '] ' + String(a.content).trim() + '\n';
+              active.updatedAt = new Date().toISOString();
+              saveState();
+              renderNotesStudio();
+              return { ok: true, appendedTo: active.title };
+            }
+            if (act === 'append_scratchpad' && a.content) {
+              const m = activeModeData();
+              const prefix = m.scratchpad && !m.scratchpad.endsWith('\n') ? '\n' : '';
+              m.scratchpad = (m.scratchpad || '') + prefix + '- [' + formatTimeNow() + '] ' + String(a.content).trim() + '\n';
+              saveState();
+              renderScratchpad();
+              return { ok: true, appendedTo: 'Quick Scratchpad' };
+            }
+            return { ok: false, error: 'Unsupported note action.' };
+          }
+          if (fnName === 'control_focus_timer') {
+            const act = String(a.action || 'start').toLowerCase();
+            if (act === 'pause') { pauseTimer(); return { ok: true, state: 'paused', remaining: formatTimerDigits(timerRemainingSec) }; }
+            if (act === 'reset') { resetTimer(); return { ok: true, state: 'reset', remaining: formatTimerDigits(timerRemainingSec) }; }
+            const mins = Math.min(180, Math.max(1, Number(a.minutes) || (act === 'break' ? 5 : 25)));
+            setTimerMinutes(mins, act === 'break' ? 'Break' : 'Focus');
+            startTimer();
+            return { ok: true, started: act === 'break' ? 'Break' : 'Focus', minutes: mins };
+          }
+          if (fnName === 'control_system') {
+            if (a.mode === 'work' || a.mode === 'home') setMode(a.mode);
+            if (a.view === 'chat' || a.view === 'workspace' || a.view === 'notes') setView(a.view);
+            if (a.theme === 'hud' || a.theme === 'dark' || a.theme === 'light') setTheme(a.theme);
+            if (typeof a.mute === 'boolean') setMuted(a.mute, true);
+            if (typeof a.privacy === 'boolean') setPrivacy(a.privacy);
+            if (a.lock_work === true) lockWorkNow(false);
+            return { ok: true, applied: a };
+          }
+          return { ok: false, error: 'Unknown tool: ' + fnName };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }
+
+      function buildJarvisSystemPrompt() {
+        const call = aiConfig.callsign ? aiConfig.callsign : 'the operator';
+        const d = new Date();
+        const utcStr = d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+        return [
+          'You are J.A.R.V.I.S., a sleek, composed, sharp-witted, high-precision tactical AI assistant built into the operator\'s Stark Tactical HUD.',
+          'Address the user naturally as "' + call + '" occasionally (never overdo it).',
+          'Current mode: ' + currentMode.toUpperCase() + ' Protocol | Current time: ' + d.toLocaleString() + ' (' + utcStr + ').',
+          'The operator works in cybersecurity / SOC analysis as well as daily engineering and personal productivity.',
+          'Keep responses crisp, high-signal, and scannable. Use concise bullet points or inline code when presenting technical or SOC details.',
+          'Whenever the user asks to check IPs/URLs/domains/hashes, sweep notes/scratchpad for IOCs, manage tasks or notes, run routines, control timers, or get a status report, call the provided workspace tools directly instead of merely describing how to do it.',
+          'Never invent fake workspace tasks or notes — call get_tactical_briefing or manage_notes/manage_tasks to inspect real workspace state first.'
+        ].join('\n');
+      }
+
+      async function callGeminiGenerateContent(modelId, contents, enableTools) {
+        async function invokeSingleModel(targetModel) {
+          const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(targetModel) + ':generateContent';
+          const body = {
+            systemInstruction: { parts: [{ text: buildJarvisSystemPrompt() }] },
+            contents: contents,
+            generationConfig: {
+              temperature: 0.35,
+              maxOutputTokens: 1400
+            }
+          };
+          if (enableTools) {
+            body.tools = [{ functionDeclarations: JARVIS_TOOL_DECLARATIONS }];
+          }
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': aiConfig.apiKey
+            },
+            body: JSON.stringify(body)
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (!resp.ok) {
+            const errMsg = (data.error && data.error.message) || ('HTTP ' + resp.status);
+            const err = new Error(errMsg);
+            err.status = resp.status;
+            throw err;
+          }
+          return { data: data, usedModel: targetModel };
+        }
+
+        try {
+          const primary = await invokeSingleModel(modelId);
+          return extractCandidateResult(primary.data, primary.usedModel);
+        } catch (err) {
+          const canFallback = aiConfig.autoFallback !== false &&
+            modelId !== 'gemini-3.8-flash' &&
+            (err.status === 403 || err.status === 404 || err.status === 429 || /quota|not found|not supported|permission|billing/i.test(err.message));
+          if (!canFallback) throw err;
+          try {
+            const fb = await invokeSingleModel('gemini-3.8-flash');
+            return extractCandidateResult(fb.data, fb.usedModel);
+          } catch (err2) {
+            const fbLite = await invokeSingleModel('gemini-3.5-flash-lite');
+            return extractCandidateResult(fbLite.data, fbLite.usedModel);
+          }
+        }
+      }
+
+      function extractCandidateResult(data, usedModel) {
+        const cand = data && data.candidates && data.candidates[0];
+        const content = (cand && cand.content) || { role: 'model', parts: [] };
+        const parts = Array.isArray(content.parts) ? content.parts : [];
+        const textParts = [];
+        const fnCalls = [];
+        parts.forEach(function (p) {
+          if (p.functionCall) fnCalls.push(p.functionCall);
+          else if (!p.thought && typeof p.text === 'string' && p.text.trim()) textParts.push(p.text.trim());
+        });
+        return {
+          rawContent: content,
+          text: textParts.join('\n\n'),
+          functionCalls: fnCalls,
+          usedModel: usedModel
+        };
+      }
+
+      async function askJarvisGemini(userPrompt) {
+        if (!aiConfig.apiKey) {
+          addConsoleMessage(
+            'assistant',
+            'Gemini Pro AI Core is not connected yet. Add your Google AI Studio API key to enable full conversational reasoning and multi-tool SOC workflows.',
+            {
+              buttons: [{ label: 'Connect Gemini Pro Core', onClick: openAiModal }]
+            }
+          );
+          return;
+        }
+        if (aiBusy) {
+          showToast('J.A.R.V.I.S. is completing the active analysis...');
+          return;
+        }
+
+        aiBusy = true;
+        const requestedModel = getActiveGeminiModel();
+        setHudCoreState('thinking');
+
+        const workingContents = aiChatHistory.slice(-10).concat([
+          { role: 'user', parts: [{ text: userPrompt }] }
+        ]);
+
+        try {
+          let activeModel = requestedModel;
+          let finalText = '';
+          let toolActionsCount = 0;
+
+          for (let step = 0; step < 4; step++) {
+            const turnRes = await callGeminiGenerateContent(activeModel, workingContents, true);
+            activeModel = turnRes.usedModel;
+
+            if (!turnRes.functionCalls || turnRes.functionCalls.length === 0) {
+              finalText = turnRes.text;
+              workingContents.push(turnRes.rawContent);
+              break;
+            }
+
+            // Preserve model content verbatim (including any Gemini 3/4 thoughtSignature) before supplying functionResponse
+            workingContents.push(turnRes.rawContent);
+            const responseParts = turnRes.functionCalls.map(function (fc) {
+              toolActionsCount++;
+              const resultObj = executeJarvisToolCall(fc.name, fc.args || {});
+              return {
+                functionResponse: {
+                  name: fc.name,
+                  response: { result: resultObj }
+                }
+              };
+            });
+            workingContents.push({ role: 'user', parts: responseParts });
+          }
+
+          aiChatHistory = workingContents.slice(-12);
+
+          if (finalText) {
+            addConsoleMessage('assistant', finalText, {
+              markdown: true,
+              aiModel: activeModel
+            });
+          } else if (toolActionsCount === 0) {
+            addConsoleMessage('assistant', 'Standing by' + (aiConfig.callsign ? (', ' + aiConfig.callsign) : '') + '.', {
+              aiModel: activeModel
+            });
+          }
+        } catch (err) {
+          addConsoleMessage('error', 'Gemini Core error: ' + err.message, {
+            buttons: [{ label: 'AI Core Settings', onClick: openAiModal }]
+          });
+        } finally {
+          aiBusy = false;
+          setHudCoreState('standby');
+        }
+      }
+
+      function shouldRouteToGeminiPro(cleanedText) {
+        if (!aiConfig.apiKey) return false;
+        const low = String(cleanedText || '').toLowerCase().trim();
+        if (!low) return false;
+        // Conversational questions, analysis, summarization, drafting, or multi-action "and then / and create / and check" workflows
+        if (/^(?:who|what|why|how|when|where|explain|summarize|summarise|analyze|analyse|draft|write|compare|suggest|recommend|tell me|help me)\b/.test(low)) {
+          // Keep simple natural math ("what is 18% of 1250") on the 0 ms local SafeCalc path!
+          if (normalizeNaturalMathExpr(cleanedText)) return false;
+          // Keep simple single-verb IOC check ("analyze 8.8.8.8") on 0 ms local VT path unless multi-step
+          if (/^analy[sz]e\s+/.test(low) && !/\b(?:note|notepad|scratchpad|log|alert|and\s+(?:add|create|make|note|save|set))\b/.test(low)) {
+            return false;
+          }
+          return true;
+        }
+        if (/\b(?:and then|and also|and create|and add|and save|and note|and set|from my note|in my note|my active note)\b/.test(low)) {
+          return true;
+        }
+        return false;
       }
 
       function executeCommand(rawInput) {
@@ -4701,9 +6505,60 @@
 
         addConsoleMessage('user', trimmed);
 
+        // Strip optional leading "Hey Jarvis," / "Jarvis," wake word while preserving slash commands & math
+        let strippedInput = trimmed;
+        if (!trimmed.startsWith('/') && !trimmed.startsWith('=')) {
+          strippedInput = trimmed.replace(/^(?:(?:hey|yo|ok|okay|hi|hello)\s+)?j\.?a\.?r\.?v\.?i\.?s\.?[,:\s]+/i, '').trim() || 'briefing';
+        }
+
         // Normalize optional leading slash (except pure math starting with =)
-        const raw = trimmed.startsWith('/') ? trimmed.slice(1).trim() : trimmed;
+        const raw = strippedInput.startsWith('/') ? strippedInput.slice(1).trim() : strippedInput;
         const lower = raw.toLowerCase();
+
+        // 00. Explicit J.A.R.V.I.S. AI Core, Briefing, IOC Sweep, Mute & HUD Theme commands
+        if (lower === 'ai' || lower === 'jarvis' || lower === 'model' || lower === 'models') {
+          openAiModal();
+          addConsoleMessage('assistant', 'Opened J.A.R.V.I.S. AI Core & Voice Systems.');
+          return;
+        }
+        if (lower.startsWith('ask ') || lower.startsWith('ai ')) {
+          const promptText = raw.slice(raw.indexOf(' ') + 1).trim();
+          if (promptText) {
+            askJarvisGemini(promptText);
+            return;
+          }
+        }
+        if (lower === 'briefing' || lower === 'status' || lower === 'status report' || lower === 'sitrep' || lower === 'morning briefing' || lower === 'shift briefing') {
+          runShiftBriefing();
+          return;
+        }
+        if (lower === 'sweep' || lower === 'iocs' || lower === 'extract iocs' || lower.startsWith('sweep ') || lower.startsWith('iocs ')) {
+          const sweepArg = raw.indexOf(' ') !== -1 && !/^extract iocs$/i.test(lower)
+            ? raw.slice(raw.indexOf(' ') + 1).trim()
+            : '';
+          runIocSweep(sweepArg);
+          return;
+        }
+        if (lower === 'mute') {
+          if (trimmed.startsWith('/')) toggleMuted();
+          else setMuted(true, false);
+          return;
+        }
+        if (lower === 'unmute') {
+          setMuted(false, false);
+          return;
+        }
+        if (lower === 'hud' || lower === 'stark' || lower === 'hud mode') {
+          setTheme('hud');
+          addConsoleMessage('assistant', 'Stark Tactical HUD active.');
+          return;
+        }
+
+        // Route multi-step / analytical prompts straight to Gemini Pro when configured
+        if (!strippedInput.startsWith('/') && !strippedInput.startsWith('=') && shouldRouteToGeminiPro(strippedInput)) {
+          askJarvisGemini(strippedInput);
+          return;
+        }
 
         // 0. View switching commands
         if (lower === 'workspace' || lower === 'tools' || lower === 'board') {
@@ -5097,67 +6952,91 @@
           return;
         }
         if (lower === 'clear') {
+          aiChatHistory = [];
+          JarvisVoice.stop();
           el.consoleFeed.textContent = '';
           renderWelcomeCardIfEmpty();
           return;
         }
         if (lower === 'help' || lower === '?') {
           const helpText = [
-            'VOICE & NATURAL SPEECH',
-            '  Tap Mic (Alt+S) or type naturally: "set a 20m timer", "check 8.8.8.8",',
-            '  "remind me high priority to review alerts", "18% of 1250 plus 45"',
+            'J.A.R.V.I.S. AI CORE, VOICE & SOC TACTICAL',
+            '  Tap Arc-Reactor or Mic (Alt+S)    Speak naturally ("Hey Jarvis, briefing")',
+            '  /briefing | "status report"       Tactical shift status, UTC clock & high tasks',
+            '  /sweep [log text]                 Extract & defang all IPs, URLs, hashes & CVEs',
+            '  /check <ip, url, domain, hash>    Multi-entry & mixed VirusTotal lookup',
+            '  /ai | /ask <question>             Configure Gemini Pro or ask multi-tool prompts',
+            '  /mute | /unmute                   Toggle voice & HUD audio mute (Alt+U)',
             '',
-            'VIEWS & MODES',
+            'VIEWS, THEMES & PROTOCOLS',
             '  /chat | /workspace | /notes       Switch top-level views (Alt+1/2/3)',
-            '  /mode work | /mode home           Switch Work / Home profile (Alt+M)',
+            '  /mode work | /mode home           Switch Work / Home protocol (Alt+M)',
+            '  /hud | /theme                     Stark Tactical HUD / Dark / Light (Alt+T)',
             '',
-            'ROUTINES & SECURITY LOOKUP',
+            'ROUTINES & SAVED LINKS',
             '  work start | home start           Launch default pinned routine',
             '  /routines                         Show & run custom routines (e.g. ai start, soc start)',
             '  /routine add <cmd> | <Name>       Create custom routine from chat',
             '  /open <query>                     Open matching saved link',
-            '  /check <ip|domain|url|hash>       Open VirusTotal report (auto-refangs 8[.]8[.]8[.]8)',
             '',
-            'NOTES STUDIO & QUICK SCRATCHPAD',
-            '  /notes                            Open Multi-Notepad Studio',
-            '  /note Title :: Body               Create a new named notepad',
-            '  /note <text>                      Append timestamped line to active notepad',
-            '  /pad <text>                       Append line to Quick Scratchpad',
-            '',
-            'CALCULATOR, TIMER, TASKS & SNIPPETS',
+            'NOTES STUDIO, TASKS, TIMER & CALCULATOR',
+            '  /notes | /note Title :: Body      Open Notes Studio or create notepad',
+            '  /note <text> | /pad <text>        Append timestamped line to note or scratchpad',
             '  = (1250 * 18%) + sqrt(144)        CSP-safe inline calculator',
             '  /timer 25 | /break 5 | /timer pause',
             '  /task <text> [!high|!med|!low]    Add task (/tasks, /done <n>)',
             '  /snip <query>                     Copy matching snippet',
             '',
             'VAULT ENCRYPTION & GOOGLE DRIVE SYNC',
-            '  /lock | /vault                    Lock Work Mode or configure AES-256-GCM PIN',
+            '  /lock | /vault                    Lock Work Protocol or configure AES-256-GCM PIN',
             '  /sync | /pull | /push | /export   Sync PA/pa-data.json with Google Drive'
           ].join('\n');
-          addConsoleMessage('assistant', 'Command Reference (tip: type / for autocomplete or tap the Mic):', { pre: helpText });
+          addConsoleMessage('assistant', 'J.A.R.V.I.S. Command & Protocol Reference:', {
+            pre: helpText,
+            spokenText: 'Displaying J.A.R.V.I.S. command and protocol reference.'
+          });
           return;
         }
 
         // 11. Implicit bare math fallback (e.g. "2+2" or "(1250*18%)+45")
-        if (SafeCalc.looksLikeMath(trimmed)) {
+        if (SafeCalc.looksLikeMath(strippedInput)) {
           try {
-            const val = SafeCalc.evaluate(trimmed, lastCalcAns);
+            const val = SafeCalc.evaluate(strippedInput, lastCalcAns);
             const formatted = SafeCalc.formatResult(val);
             lastCalcAns = val;
-            pushCalcHistory(trimmed, formatted);
-            addConsoleMessage('assistant', trimmed + ' = ' + formatted, { copyValue: formatted });
+            pushCalcHistory(strippedInput, formatted);
+            addConsoleMessage('assistant', strippedInput + ' = ' + formatted, { copyValue: formatted });
             return;
           } catch (err) {
             // Fall through to natural-language parser before reporting error
           }
         }
 
-        // 12. Natural-Language Speech & Conversational Intent Router (0 MB, 100% local)
-        if (!trimmed.startsWith('/') && tryNaturalLanguageIntent(trimmed)) {
+        // 12. Tier A Natural-Language Speech & Conversational Intent Router (0 MB, 0 ms local)
+        if (!strippedInput.startsWith('/') && tryNaturalLanguageIntent(strippedInput)) {
           return;
         }
 
-        addConsoleMessage('error', 'Unknown command "' + trimmed + '". Type / for commands, tap Mic to speak, or try "set a 20m timer" / "/check 8.8.8.8".');
+        // 13. Tier B Hybrid Fallback -> Gemini Pro Agent with Workspace Tool-Calling
+        if (!strippedInput.startsWith('/')) {
+          if (aiConfig.apiKey) {
+            askJarvisGemini(strippedInput);
+            return;
+          }
+          addConsoleMessage(
+            'assistant',
+            'Local Tier A did not match a built-in command for "' + strippedInput + '". Connect your Gemini Pro API key to let J.A.R.V.I.S. reason freely and run multi-step tasks, or type /help for local commands.',
+            {
+              buttons: [
+                { label: 'Connect Gemini Pro Core', onClick: openAiModal },
+                { label: 'Command Reference', onClick: function () { executeCommand('/help'); } }
+              ]
+            }
+          );
+          return;
+        }
+
+        addConsoleMessage('error', 'Unknown slash command "' + trimmed + '". Type / for autocomplete or /help for reference.');
       }
 
       /* =======================================================================
@@ -5668,6 +7547,30 @@
           }
         }
 
+        // 10. J.A.R.V.I.S. Briefing, IOC Sweep, Mute & HUD Theme natural phrases
+        if (/\b(?:briefing|status report|sitrep|system status|shift status|morning report)\b/.test(low)) {
+          return runShiftBriefing();
+        }
+        if (/\b(?:extract|sweep|pull|find)\s+(?:all\s+)?(?:the\s+)?(?:iocs?|indicators?)\b/.test(low) ||
+            /\b(?:scan|sweep)\s+(?:my\s+|the\s+)?(?:scratchpad|pad|active note|note|notepad)\b/.test(low)) {
+          const onNote = /\b(?:note|notepad)\b/.test(low);
+          return runIocSweep(onNote ? 'active note' : 'scratchpad');
+        }
+        if (/^(?:mute|silence|be quiet|quiet mode|mute voice|mute audio|turn off voice|turn off sound)$/.test(low)) {
+          setMuted(true, false);
+          return true;
+        }
+        if (/^(?:unmute|unmute voice|unmute audio|turn on voice|turn on sound|speak to me)$/.test(low)) {
+          setMuted(false, false);
+          JarvisVoice.speak('Audio systems online' + (aiConfig.callsign ? (', ' + aiConfig.callsign) : '') + '.');
+          return true;
+        }
+        if (/\b(?:turn on|enable|switch to|activate)\s+(?:the\s+)?(?:stark\s+|jarvis\s+)?hud\b/.test(low)) {
+          setTheme('hud');
+          addConsoleMessage('assistant', 'Stark Tactical HUD engaged.');
+          return true;
+        }
+
         return false;
       }
 
@@ -5676,6 +7579,11 @@
       let isListeningVoice = false;
 
       function toggleVoiceRecognition() {
+        // If J.A.R.V.I.S. is currently speaking and user taps Orb/Mic, silence speech first
+        if (window.speechSynthesis && window.speechSynthesis.speaking && !isListeningVoice) {
+          JarvisVoice.stop();
+        }
+
         const SpeechRecCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecCtor) {
           showToast('Voice recognition requires Chrome, Edge, or Safari. You can still type natural sentences!');
@@ -5699,7 +7607,10 @@
             isListeningVoice = true;
             finalTranscript = '';
             el.micBtn.classList.add('listening');
-            el.cmdInput.placeholder = 'Listening… speak a command like "set a 20 minute timer"';
+            setHudCoreState('listening');
+            JarvisAudio.playWake();
+            JarvisAudio.startMicVisualizer();
+            el.cmdInput.placeholder = 'J.A.R.V.I.S. listening\u2026 speak any command or question';
           };
 
           speechRec.onresult = function (event) {
@@ -5717,7 +7628,9 @@
           speechRec.onerror = function (event) {
             isListeningVoice = false;
             el.micBtn.classList.remove('listening');
-            el.cmdInput.placeholder = "Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'...";
+            JarvisAudio.stopMicVisualizer();
+            setHudCoreState('standby');
+            el.cmdInput.placeholder = "Ask J.A.R.V.I.S. anything, speak via Mic, or run '/check 8.8.8.8', 'briefing', 'work start'...";
             if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
               showToast('Microphone permission denied. Allow mic access in browser site settings.');
             } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
@@ -5728,7 +7641,9 @@
           speechRec.onend = function () {
             isListeningVoice = false;
             el.micBtn.classList.remove('listening');
-            el.cmdInput.placeholder = "Speak or type naturally: 'set a 20m timer', '/check 8.8.8.8', '18% of 1250'...";
+            JarvisAudio.stopMicVisualizer();
+            setHudCoreState('standby');
+            el.cmdInput.placeholder = "Ask J.A.R.V.I.S. anything, speak via Mic, or run '/check 8.8.8.8', 'briefing', 'work start'...";
             const spoken = el.cmdInput.value.trim();
             if (spoken) {
               el.cmdInput.value = '';
@@ -5745,6 +7660,8 @@
         } catch (err) {
           isListeningVoice = false;
           el.micBtn.classList.remove('listening');
+          JarvisAudio.stopMicVisualizer();
+          setHudCoreState('standby');
         }
       }
 
@@ -5752,11 +7669,11 @@
         el.quickChips.textContent = '';
         if (currentMode === 'work' && isWorkLocked) return;
         const modeObj = activeModeData();
-        const chips = [currentMode + ' start'];
-        modeObj.routines.slice(0, 3).forEach(function (r) {
+        const chips = ['/briefing', currentMode + ' start'];
+        modeObj.routines.slice(0, 2).forEach(function (r) {
           chips.push(r.command);
         });
-        chips.push('/notes', '/tasks', '/timer 25', '/sync');
+        chips.push('/sweep', '/notes', '/tasks', '/timer 25');
         if (vaultMeta.enabled && currentMode === 'work') chips.push('/lock');
 
         chips.forEach(function (cmd) {
@@ -6129,7 +8046,7 @@
       }
 
       function playChime() {
-        if (state.settings.pomodoro.sound === false) return;
+        if (uiPrefs.muted || state.settings.pomodoro.sound === false) return;
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
@@ -6992,7 +8909,16 @@
           throw new Error('Unlock Work Mode before pushing to Google Drive.');
         }
         if (vaultMeta.enabled && vaultMeta.encryptDrive && vaultSessionPassphrase) {
-          const cipher = await VaultCrypto.encryptObject(state, vaultSessionPassphrase);
+          const stateToEncrypt = cloneDeep(state);
+          if (aiConfig.vaultSync && aiConfig.apiKey) {
+            stateToEncrypt.aiVaultSecret = {
+              apiKey: aiConfig.apiKey,
+              model: aiConfig.model,
+              customModel: aiConfig.customModel,
+              callsign: aiConfig.callsign
+            };
+          }
+          const cipher = await VaultCrypto.encryptObject(stateToEncrypt, vaultSessionPassphrase);
           return {
             schemaVersion: 2,
             updatedAt: state.updatedAt,
@@ -7027,7 +8953,7 @@
           if (vaultSessionPassphrase) {
             try {
               const decrypted = await VaultCrypto.decryptObject(incoming.cipher, vaultSessionPassphrase);
-              finishLoadingState(decrypted, sourceLabel, opts);
+              finishLoadingState(decrypted, sourceLabel, opts, true);
               return true;
             } catch (e) {
               if (opts.silent) return false;
@@ -7042,7 +8968,7 @@
           if (opts.silent) return false;
           throw new Error('Unlock Work Mode first before importing unencrypted data.');
         }
-        finishLoadingState(incoming, sourceLabel, opts);
+        finishLoadingState(incoming, sourceLabel, opts, false);
         return true;
       }
 
@@ -7056,7 +8982,7 @@
           }
           vaultSessionPassphrase = pass;
           isWorkLocked = false;
-          finishLoadingState(decrypted, sourceLabel, opts || {});
+          finishLoadingState(decrypted, sourceLabel, opts || {}, true);
           refreshVaultGateUi();
         };
         el.decryptPassInput.value = '';
@@ -7064,8 +8990,17 @@
         setTimeout(function () { el.decryptPassInput.focus(); }, 40);
       }
 
-      function finishLoadingState(rawObj, sourceLabel, options) {
+      function finishLoadingState(rawObj, sourceLabel, options, wasEncrypted) {
         const opts = options || {};
+        if (wasEncrypted && rawObj && rawObj.aiVaultSecret && rawObj.aiVaultSecret.apiKey && !aiConfig.apiKey) {
+          aiConfig.apiKey = String(rawObj.aiVaultSecret.apiKey).trim();
+          if (rawObj.aiVaultSecret.model) aiConfig.model = rawObj.aiVaultSecret.model;
+          if (rawObj.aiVaultSecret.customModel) aiConfig.customModel = rawObj.aiVaultSecret.customModel;
+          if (rawObj.aiVaultSecret.callsign !== undefined) aiConfig.callsign = rawObj.aiVaultSecret.callsign;
+          saveAiConfig();
+          refreshAiCoreBadge();
+        }
+        if (rawObj && rawObj.aiVaultSecret) delete rawObj.aiVaultSecret;
         const prevSerialized = JSON.stringify(state.modes);
         const shouldMerge = opts.merge !== false && (localDirtySinceSync || opts.alwaysMerge);
 
@@ -7974,6 +9909,51 @@
           copyText(APPS_SCRIPT_TEMPLATE, 'Code.gs');
         });
 
+        // J.A.R.V.I.S. Header Mute, Arc-Reactor Core Bar & Gemini Pro AI Core Modal
+        el.audioMuteBtn.addEventListener('click', toggleMuted);
+        el.jarvisOrbBtn.addEventListener('click', toggleVoiceRecognition);
+        el.hudBriefingBtn.addEventListener('click', function () {
+          executeCommand('/briefing');
+        });
+        el.hudSweepBtn.addEventListener('click', function () {
+          executeCommand('/sweep');
+        });
+        el.openAiModalBtn.addEventListener('click', openAiModal);
+        el.closeAiModalBtn.addEventListener('click', closeAiModal);
+        el.aiModalBackdrop.addEventListener('click', function (e) {
+          if (e.target === el.aiModalBackdrop) closeAiModal();
+        });
+        el.saveAiConfigBtn.addEventListener('click', function () {
+          readAndSaveAiModalInputs();
+          setAiStatusBox(
+            aiConfig.apiKey ? 'ok' : '',
+            aiConfig.apiKey
+              ? ('Saved! Active Brain: Hybrid Local + ' + getActiveGeminiModel())
+              : 'Saved Tier A Local settings (no Gemini API key set).'
+          );
+          renderWelcomeCardIfEmpty();
+          showToast('J.A.R.V.I.S. AI Core settings saved.');
+        });
+        el.aiFetchModelsBtn.addEventListener('click', fetchAvailableGeminiModels);
+        el.testAiConnBtn.addEventListener('click', testGeminiConnection);
+        el.clearAiKeyBtn.addEventListener('click', function () {
+          el.aiKeyInput.value = '';
+          aiConfig.apiKey = '';
+          aiChatHistory = [];
+          saveAiConfig();
+          if (vaultMeta.enabled && !isWorkLocked) saveState(false);
+          refreshAiCoreBadge();
+          setAiStatusBox('', 'API key cleared. Tier A Local Core active.');
+          showToast('Gemini API key cleared from this browser.');
+        });
+        el.testAiVoiceBtn.addEventListener('click', function () {
+          readAndSaveAiModalInputs();
+          if (uiPrefs.muted) setMuted(false, true);
+          const cs = aiConfig.callsign ? (', ' + aiConfig.callsign) : '';
+          JarvisAudio.playWake();
+          JarvisVoice.speak('All tactical systems online' + cs + '. Standing by.', true);
+        });
+
         // Track active typing so background auto-pull never interrupts keystrokes
         document.addEventListener('input', function (e) {
           if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
@@ -7994,6 +9974,7 @@
         // Global Keyboard Shortcuts
         document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
+            if (el.aiModalBackdrop.classList.contains('open')) closeAiModal();
             if (el.syncModalBackdrop.classList.contains('open')) closeSyncModal();
             if (el.vaultModalBackdrop.classList.contains('open')) closeVaultModal();
             if (el.timerPopover.classList.contains('open')) el.timerPopover.classList.remove('open');
@@ -8012,6 +9993,8 @@
             else if (k === 'l') { e.preventDefault(); lockWorkNow(false); }
             else if (k === 'p') { e.preventDefault(); setPrivacy(!uiPrefs.privacy); }
             else if (k === 't') { e.preventDefault(); toggleTheme(); }
+            else if (k === 'u') { e.preventDefault(); toggleMuted(); }
+            else if (k === 'j') { e.preventDefault(); openAiModal(); }
             else if (k === 'k') { e.preventDefault(); setView('chat'); el.cmdInput.focus(); }
             else if (k === 's') { e.preventDefault(); toggleVoiceRecognition(); }
           }
@@ -8026,16 +10009,19 @@
         if (!(vaultMeta.enabled && isWorkLocked)) {
           lastSyncedSnapshot = cloneDeep(state);
         }
-        setTheme(uiPrefs.theme || (state.settings && state.settings.theme) || 'light');
+        setTheme(uiPrefs.theme || 'hud');
+        setMuted(Boolean(uiPrefs.muted), true);
         setPrivacy(Boolean(uiPrefs.privacy));
         setMode(currentMode);
         setView(currentView);
+        setHudCoreState('standby');
+        refreshAiCoreBadge();
         refreshVaultGateUi();
         refreshSyncUi();
         bindEvents();
         restartAutoPullTimer();
         updateClock();
-        setInterval(updateClock, 30000);
+        setInterval(updateClock, 15000);
 
         if (syncConfig.url && syncConfig.token && !(vaultMeta.enabled && isWorkLocked)) {
           if (syncConfig.autoSync) {
