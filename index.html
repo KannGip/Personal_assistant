@@ -2370,6 +2370,35 @@
       opacity: 0.78;
     }
 
+    /* Hands-Free Wake Word Standby toggle */
+    #wakeStandbyBtn { position: relative; }
+    .wake-standby-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: transparent;
+      pointer-events: none;
+    }
+    #wakeStandbyBtn.wake-on {
+      color: var(--accent-text);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    #wakeStandbyBtn.wake-on .wake-standby-dot {
+      background: var(--accent);
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+    #wakeStandbyBtn.wake-armed .wake-standby-dot {
+      background: #ffb84d;
+      box-shadow: 0 0 8px #ffb84d;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #wakeStandbyBtn.wake-on .wake-standby-dot { animation: none; }
+    }
+
     /* Structured AI Markdown Output inside Assistant Bubbles (100% CSP-safe DOM) */
     .msg-md {
       display: flex;
@@ -2532,6 +2561,7 @@
       .view-switch-wrap .seg-btn { padding: 5px 8px; font-size: 12px; }
       .topbar-actions { gap: 3px; }
       .topbar-actions .btn-icon { width: 26px; }
+      #wakeStandbyBtn:not(.wake-on) { display: none; }
       .hud-core-left { gap: 8px; }
       .hud-status-label { font-size: 10px; letter-spacing: 0.05em; }
       .hud-clock-row { font-size: 10px; }
@@ -2617,6 +2647,15 @@
             <line x1="23" y1="9" x2="17" y2="15"/>
             <line x1="17" y1="9" x2="23" y2="15"/>
           </svg>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="wakeStandbyBtn" title="Hands-Free Wake Standby: OFF (Alt+W) — say your wake word to talk" aria-label="Toggle Hands-Free Wake Word Standby" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <span class="wake-standby-dot" aria-hidden="true"></span>
         </button>
 
         <button type="button" class="btn btn-icon" id="privacyBtn" title="Toggle Privacy Blur (Alt+P)" aria-label="Toggle Privacy Blur">
@@ -3337,6 +3376,14 @@
             <input type="checkbox" id="aiSfxCheck" checked>
             <span>Subtle synthesized holographic HUD micro-chimes (Web Audio API)</span>
           </label>
+
+          <div class="field" style="margin-top:8px;">
+            <label for="aiWakeWordInput">Hands-Free Wake Word (mic header toggle / <code>Alt+W</code> / <code>/standby</code>)</label>
+            <input type="text" id="aiWakeWordInput" class="input" maxlength="24" placeholder="jarvis" autocomplete="off" spellcheck="false">
+          </div>
+          <p class="card-meta" style="margin:4px 0 0;">
+            Standby is OFF by default, pauses while the tab is hidden, and turns off on reload, Work lock, or saying "&lt;wake word&gt; stop listening". Say "Jarvis, briefing" in one breath, or just "Jarvis" then your command within 6 seconds. Works best in desktop Chrome/Edge.
+          </p>
         </div>
       </div>
     </div>
@@ -4067,7 +4114,7 @@
       function loadUiPrefs() {
         try {
           const raw = localStorage.getItem(STORAGE_UI_KEY);
-          if (!raw) return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, hudMigratedV1: true };
+          if (!raw) return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, wakeWord: 'jarvis', hudMigratedV1: true };
           const p = JSON.parse(raw);
           const validTheme = (p.theme === 'hud' || p.theme === 'dark' || p.theme === 'light') ? p.theme : 'hud';
           return {
@@ -4076,11 +4123,17 @@
             theme: p.hudMigratedV1 ? validTheme : 'hud',
             privacy: Boolean(p.privacy),
             muted: Boolean(p.muted),
+            wakeWord: normalizeWakeWord(p.wakeWord),
             hudMigratedV1: true
           };
         } catch (e) {
-          return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, hudMigratedV1: true };
+          return { mode: 'work', view: 'chat', theme: 'hud', privacy: false, muted: false, wakeWord: 'jarvis', hudMigratedV1: true };
         }
+      }
+
+      function normalizeWakeWord(w) {
+        const clean = String(w || '').toLowerCase().replace(/[^a-z0-9\s'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+        return clean || 'jarvis';
       }
 
       function saveUiPrefs() {
@@ -4182,6 +4235,7 @@
         syncDot: document.getElementById('syncDot'),
         syncBtnLabel: document.getElementById('syncBtnLabel'),
         audioMuteBtn: document.getElementById('audioMuteBtn'),
+        wakeStandbyBtn: document.getElementById('wakeStandbyBtn'),
         audioIconOn: document.getElementById('audioIconOn'),
         audioIconMuted: document.getElementById('audioIconMuted'),
         privacyBtn: document.getElementById('privacyBtn'),
@@ -4363,6 +4417,7 @@
         clearAiKeyBtn: document.getElementById('clearAiKeyBtn'),
         aiStatusBox: document.getElementById('aiStatusBox'),
         aiCallsignInput: document.getElementById('aiCallsignInput'),
+        aiWakeWordInput: document.getElementById('aiWakeWordInput'),
         testAiVoiceBtn: document.getElementById('testAiVoiceBtn'),
         aiVoiceReplyCheck: document.getElementById('aiVoiceReplyCheck'),
         aiSfxCheck: document.getElementById('aiSfxCheck'),
@@ -4442,6 +4497,11 @@
           if (st === 'listening') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // LISTENING';
           else if (st === 'thinking') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // ANALYZING (' + formatShortModelBadge(getActiveGeminiModel()) + ')';
           else if (st === 'speaking') el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // VOICE TRANSMISSION';
+          else if (typeof WakeStandby !== 'undefined' && WakeStandby.isOn()) {
+            el.hudStatusLabel.textContent = WakeStandby.isArmed()
+              ? 'J.A.R.V.I.S. // AWAITING COMMAND'
+              : ('J.A.R.V.I.S. // STANDBY \u00b7 SAY "' + String(uiPrefs.wakeWord || 'jarvis').toUpperCase() + '"');
+          }
           else el.hudStatusLabel.textContent = 'J.A.R.V.I.S. // ' + proto + ' ONLINE';
         }
       }
@@ -4660,6 +4720,7 @@
         if (isWorkLocked) return;
         vaultSessionPassphrase = null;
         aiChatHistory = [];
+        if (typeof WakeStandby !== 'undefined' && WakeStandby.isOn()) WakeStandby.disable(true);
         if (window.speechSynthesis) {
           try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         }
@@ -4761,6 +4822,8 @@
           { cmd: '/web', fill: '/web ', immediate: false, desc: 'Live Google Search lookup via Gemini Pro (with source citations)' },
           { cmd: '/voice', fill: '/voice', immediate: true, desc: 'Start/stop voice speech input (Alt+S)' },
           { cmd: '/mute', fill: '/mute', immediate: true, desc: 'Toggle J.A.R.V.I.S. voice & HUD audio mute (Alt+U)' },
+          { cmd: '/standby', fill: '/standby', immediate: true, desc: 'Toggle Hands-Free wake word standby (Alt+W)' },
+          { cmd: '/wake', fill: '/wake ', immediate: false, desc: 'Set custom wake word (default: jarvis)' },
           { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP(s), URL(s), domain(s), or hash(es) on VirusTotal' },
           { cmd: '/routines', fill: '/routines', immediate: true, desc: 'List all launch routines in chat' },
           { cmd: '/open', fill: '/open ', immediate: false, desc: 'Open a saved link by title or category' },
@@ -6029,6 +6092,7 @@
         el.aiCallsignInput.value = aiConfig.callsign || '';
         el.aiVoiceReplyCheck.checked = aiConfig.voiceReply !== false;
         el.aiSfxCheck.checked = aiConfig.sfx !== false;
+        if (el.aiWakeWordInput) el.aiWakeWordInput.value = uiPrefs.wakeWord || 'jarvis';
         setAiStatusBox(aiConfig.apiKey ? 'ok' : '', getAiSyncStatusSummary());
       }
 
@@ -6041,6 +6105,12 @@
         aiConfig.callsign = el.aiCallsignInput.value.trim();
         aiConfig.voiceReply = el.aiVoiceReplyCheck.checked;
         aiConfig.sfx = el.aiSfxCheck.checked;
+        if (el.aiWakeWordInput) {
+          uiPrefs.wakeWord = normalizeWakeWord(el.aiWakeWordInput.value);
+          el.aiWakeWordInput.value = uiPrefs.wakeWord;
+          saveUiPrefs();
+          refreshWakeStandbyUi();
+        }
         aiConfig.updatedAt = new Date().toISOString();
         saveAiConfig();
         refreshStateAiSyncEnvelope().then(function () {
@@ -6811,6 +6881,34 @@
           addConsoleMessage('assistant', 'Stark Tactical HUD active.');
           return;
         }
+        if (lower === 'standby' || lower === 'standby on' || lower === 'standby off' || lower === 'handsfree' || lower === 'hands-free' ||
+            /^(?:start|enable|turn on)\s+(?:hands[-\s]?free|wake(?:\s*word)?|standby)(?:\s+mode)?$/.test(lower)) {
+          const wantOn = lower === 'standby on' || /^(?:start|enable|turn on)\b/.test(lower)
+            ? true
+            : (lower === 'standby off' ? false : !WakeStandby.isOn());
+          if (wantOn) WakeStandby.enable(); else WakeStandby.disable(false);
+          addConsoleMessage('assistant', WakeStandby.isOn()
+            ? ('Hands-Free Standby engaged. Say "' + uiPrefs.wakeWord + '" followed by any command. Say "' + uiPrefs.wakeWord + ', stop listening" to release the mic.')
+            : 'Hands-Free Standby off. Microphone released.');
+          return;
+        }
+        if (isStopListeningPhrase(lower)) {
+          WakeStandby.disable(false);
+          addConsoleMessage('assistant', 'Hands-Free Standby off. Microphone released.');
+          return;
+        }
+        if (lower === 'wake' || lower.startsWith('wake ') || lower.startsWith('wakeword ') || lower.startsWith('wake word ')) {
+          const newWord = raw.replace(/^wake\s*word\s*|^wake\s*/i, '').trim();
+          if (!newWord) {
+            addConsoleMessage('assistant', 'Current wake word: "' + uiPrefs.wakeWord + '". Change it with /wake <word> (e.g. /wake friday).');
+            return;
+          }
+          uiPrefs.wakeWord = normalizeWakeWord(newWord);
+          saveUiPrefs();
+          refreshWakeStandbyUi();
+          addConsoleMessage('assistant', 'Wake word set to "' + uiPrefs.wakeWord + '".');
+          return;
+        }
 
         // Route multi-step / analytical prompts straight to Gemini Pro when configured
         if (!strippedInput.startsWith('/') && !strippedInput.startsWith('=') && shouldRouteToGeminiPro(strippedInput)) {
@@ -7226,6 +7324,7 @@
             '  /ai | /ask <question>             Configure Gemini Pro or ask multi-tool prompts',
             '  /web <query>                      Live Google Search lookup (or say "web search allowed")',
             '  /mute | /unmute                   Toggle voice & HUD audio mute (Alt+U)',
+            '  /standby | /wake <word>           Hands-Free wake word standby (Alt+W, default "jarvis")',
             '',
             'VIEWS, THEMES & PROTOCOLS',
             '  /chat | /workspace | /notes       Switch top-level views (Alt+1/2/3)',
@@ -7854,6 +7953,9 @@
           return;
         }
 
+        // Push-to-talk and wake standby cannot share the mic: pause standby, resume after PTT ends
+        if (typeof WakeStandby !== 'undefined') WakeStandby.pauseForPtt();
+
         if (!speechRec) {
           speechRec = new SpeechRecCtor();
           speechRec.continuous = false;
@@ -7886,6 +7988,7 @@
 
           speechRec.onerror = function (event) {
             isListeningVoice = false;
+            if (typeof WakeStandby !== 'undefined') WakeStandby.resumeAfterPtt();
             el.micBtn.classList.remove('listening');
             JarvisAudio.stopMicVisualizer();
             setHudCoreState('standby');
@@ -7899,6 +8002,7 @@
 
           speechRec.onend = function () {
             isListeningVoice = false;
+            if (typeof WakeStandby !== 'undefined') WakeStandby.resumeAfterPtt();
             el.micBtn.classList.remove('listening');
             JarvisAudio.stopMicVisualizer();
             setHudCoreState('standby');
@@ -7923,6 +8027,244 @@
           setHudCoreState('standby');
         }
       }
+
+      /* =======================================================================
+         HANDS-FREE WAKE WORD STANDBY (opt-in, OFF by default, never persisted ON)
+         ======================================================================= */
+      function escapeRegexText(str) {
+        return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      // Returns null if no wake word, otherwise { command } (command may be '' when only the wake word was spoken)
+      function parseWakePhrase(transcript, wakeWord) {
+        const ww = normalizeWakeWord(wakeWord);
+        const text = String(transcript || '').trim();
+        if (!text) return null;
+        let pattern = escapeRegexText(ww).replace(/\s+/g, '[\\s,.-]+');
+        if (ww === 'jarvis') pattern = 'j\\.?\\s?a\\.?\\s?r\\.?\\s?v\\.?\\s?i\\.?\\s?s\\.?';
+        const re = new RegExp('(?:^|\\b)(?:(?:hey|ok|okay|yo|hi|hello)[\\s,]+)?' + pattern + '\\b[\\s,.:;!?-]*', 'i');
+        const m = re.exec(text);
+        if (!m) return null;
+        const command = text.slice(m.index + m[0].length).replace(/^[\s,.:;!?-]+|[\s,.!?]+$/g, '').trim();
+        return { command: command };
+      }
+
+      function isStopListeningPhrase(cmd) {
+        return /^(?:stop|end|disable|exit|cancel)\s+(?:listening|standby|wake(?:\s*word)?|hands[-\s]?free)$|^(?:go to sleep|sleep|standby off|that'?s all)$/i.test(String(cmd || '').trim());
+      }
+
+      function refreshWakeStandbyUi() {
+        if (!el.wakeStandbyBtn || typeof WakeStandby === 'undefined') return;
+        const on = WakeStandby.isOn();
+        const armed = WakeStandby.isArmed();
+        const ww = uiPrefs.wakeWord || 'jarvis';
+        el.wakeStandbyBtn.classList.toggle('wake-on', on);
+        el.wakeStandbyBtn.classList.toggle('wake-armed', on && armed);
+        el.wakeStandbyBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        el.wakeStandbyBtn.title = on
+          ? ('Hands-Free Standby: ON \u2014 say "' + ww + '" + command (Alt+W to turn off)')
+          : ('Hands-Free Wake Standby: OFF (Alt+W) \u2014 say "' + ww + '" to talk');
+        if (!isListeningVoice && !aiBusy && el.jarvisCoreBar) {
+          const st = el.jarvisCoreBar.getAttribute('data-state');
+          if (st === 'standby' || !st) setHudCoreState('standby');
+        }
+      }
+
+      var WakeStandby = (function () {
+        const ARM_WINDOW_MS = 6000;
+        let enabled = false;
+        let rec = null;
+        let running = false;
+        let pausedForPtt = false;
+        let armedUntil = 0;
+        let armTimer = null;
+        let restartTimer = null;
+        let consecutiveErrors = 0;
+
+        function isOn() { return enabled; }
+        function isArmed() { return Date.now() < armedUntil; }
+
+        function getCtor() {
+          return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        }
+
+        function disarm() {
+          armedUntil = 0;
+          if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+          refreshWakeStandbyUi();
+        }
+
+        function arm() {
+          armedUntil = Date.now() + ARM_WINDOW_MS;
+          if (armTimer) clearTimeout(armTimer);
+          armTimer = setTimeout(disarm, ARM_WINDOW_MS + 50);
+          JarvisAudio.playWake();
+          refreshWakeStandbyUi();
+        }
+
+        function dispatchCommand(cmd) {
+          disarm();
+          if (isStopListeningPhrase(cmd)) {
+            disable(false);
+            return;
+          }
+          if (currentView !== 'chat') setView('chat');
+          executeCommand(cmd);
+        }
+
+        function handleFinalTranscript(transcript) {
+          // Ignore J.A.R.V.I.S. hearing its own voice output
+          if (window.speechSynthesis && window.speechSynthesis.speaking) return;
+          const parsed = parseWakePhrase(transcript, uiPrefs.wakeWord);
+          if (parsed) {
+            if (parsed.command) dispatchCommand(parsed.command);
+            else arm();
+            return;
+          }
+          if (isArmed()) {
+            const cmd = String(transcript || '').trim();
+            if (cmd) dispatchCommand(cmd);
+          }
+          // Anything else (background speech) is ignored and never stored
+        }
+
+        function build() {
+          const Ctor = getCtor();
+          if (!Ctor) return null;
+          const r = new Ctor();
+          r.continuous = true;
+          r.interimResults = false;
+          r.lang = 'en-US';
+          r.maxAlternatives = 1;
+          r.onstart = function () {
+            running = true;
+            consecutiveErrors = 0;
+            refreshWakeStandbyUi();
+          };
+          r.onresult = function (event) {
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              if (event.results[i].isFinal) {
+                handleFinalTranscript(event.results[i][0].transcript);
+              }
+            }
+          };
+          r.onerror = function (event) {
+            const err = event && event.error;
+            if (err === 'not-allowed' || err === 'service-not-allowed') {
+              disable(true);
+              showToast('Microphone permission denied \u2014 Hands-Free Standby turned off.');
+              return;
+            }
+            if (err === 'audio-capture') {
+              disable(true);
+              showToast('No microphone detected \u2014 Hands-Free Standby turned off.');
+              return;
+            }
+            if (err !== 'no-speech' && err !== 'aborted') consecutiveErrors++;
+          };
+          r.onend = function () {
+            running = false;
+            scheduleRestart();
+          };
+          return r;
+        }
+
+        function start() {
+          if (!enabled || running || pausedForPtt || isListeningVoice) return;
+          if (document.visibilityState === 'hidden') return;
+          if (!rec) rec = build();
+          if (!rec) return;
+          try { rec.start(); } catch (e) { /* already started */ }
+        }
+
+        function scheduleRestart() {
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+          if (!enabled || pausedForPtt || isListeningVoice || document.visibilityState === 'hidden') {
+            refreshWakeStandbyUi();
+            return;
+          }
+          if (consecutiveErrors >= 5) {
+            disable(true);
+            showToast('Speech service kept failing \u2014 Hands-Free Standby turned off. Push-to-talk still works.');
+            return;
+          }
+          const delay = consecutiveErrors > 0 ? Math.min(8000, 600 * Math.pow(2, consecutiveErrors)) : 250;
+          restartTimer = setTimeout(start, delay);
+        }
+
+        function stopRec() {
+          if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+          if (rec && running) {
+            try { rec.abort(); } catch (e) { /* ignore */ }
+          }
+          running = false;
+        }
+
+        function enable() {
+          if (!getCtor()) {
+            showToast('Hands-Free Standby needs Chrome, Edge, or Safari speech recognition.');
+            return;
+          }
+          if (currentMode === 'work' && vaultMeta.enabled && isWorkLocked) {
+            showToast('Unlock Work Protocol before enabling Hands-Free Standby.');
+            return;
+          }
+          enabled = true;
+          consecutiveErrors = 0;
+          start();
+          refreshWakeStandbyUi();
+          const ww = uiPrefs.wakeWord || 'jarvis';
+          showToast('Hands-Free Standby ON \u2014 say "' + ww + '" + your command.');
+          JarvisAudio.playConfirm();
+        }
+
+        function disable(silent) {
+          const wasOn = enabled;
+          enabled = false;
+          pausedForPtt = false;
+          disarm();
+          stopRec();
+          refreshWakeStandbyUi();
+          if (wasOn && !silent) {
+            showToast('Hands-Free Standby OFF \u2014 microphone released.');
+          }
+        }
+
+        function toggle() {
+          if (enabled) disable(false);
+          else enable();
+        }
+
+        function pauseForPtt() {
+          if (!enabled) return;
+          pausedForPtt = true;
+          disarm();
+          stopRec();
+        }
+
+        function resumeAfterPtt() {
+          if (!enabled || !pausedForPtt) return;
+          pausedForPtt = false;
+          scheduleRestart();
+        }
+
+        document.addEventListener('visibilitychange', function () {
+          if (!enabled) return;
+          if (document.visibilityState === 'hidden') { disarm(); stopRec(); }
+          else scheduleRestart();
+        });
+
+        return {
+          isOn: isOn,
+          isArmed: isArmed,
+          enable: enable,
+          disable: disable,
+          toggle: toggle,
+          pauseForPtt: pauseForPtt,
+          resumeAfterPtt: resumeAfterPtt,
+          _handleFinalTranscript: handleFinalTranscript
+        };
+      })();
 
       function renderQuickChips() {
         el.quickChips.textContent = '';
@@ -10232,6 +10574,7 @@
 
         // J.A.R.V.I.S. Header Mute, Arc-Reactor Core Bar & Gemini Pro AI Core Modal
         el.audioMuteBtn.addEventListener('click', toggleMuted);
+        el.wakeStandbyBtn.addEventListener('click', function () { WakeStandby.toggle(); });
         el.jarvisOrbBtn.addEventListener('click', toggleVoiceRecognition);
         el.hudBriefingBtn.addEventListener('click', function () {
           executeCommand('/briefing');
@@ -10319,6 +10662,7 @@
             else if (k === 'p') { e.preventDefault(); setPrivacy(!uiPrefs.privacy); }
             else if (k === 't') { e.preventDefault(); toggleTheme(); }
             else if (k === 'u') { e.preventDefault(); toggleMuted(); }
+            else if (k === 'w') { e.preventDefault(); WakeStandby.toggle(); }
             else if (k === 'j') { e.preventDefault(); openAiModal(); }
             else if (k === 'k') { e.preventDefault(); setView('chat'); el.cmdInput.focus(); }
             else if (k === 's') { e.preventDefault(); toggleVoiceRecognition(); }
