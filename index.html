@@ -3301,7 +3301,7 @@
 
           <label class="checkbox-row">
             <input type="checkbox" id="aiVaultSyncCheck" checked>
-            <span>Include API key inside encrypted Work Vault backup (only syncs when AES-256-GCM Vault is active)</span>
+            <span>Auto-encrypt &amp; sync API key inside <code>PA/pa-data.json</code> (uses your Drive <code>SYNC_TOKEN</code> with zero PIN prompt, or Work Vault PIN if enabled)</span>
           </label>
 
           <div class="btn-row">
@@ -4037,7 +4037,8 @@
           vaultSync: true,
           callsign: 'Sir',
           voiceReply: true,
-          sfx: true
+          sfx: true,
+          updatedAt: null
         };
         try {
           const raw = localStorage.getItem(STORAGE_AI_KEY);
@@ -4051,7 +4052,8 @@
             vaultSync: p.vaultSync !== false,
             callsign: typeof p.callsign === 'string' ? p.callsign.trim() : 'Sir',
             voiceReply: p.voiceReply !== false,
-            sfx: p.sfx !== false
+            sfx: p.sfx !== false,
+            updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : null
           };
         } catch (e) {
           return defaults;
@@ -5970,6 +5972,48 @@
         el.aiStatusBox.textContent = text;
       }
 
+      function getAiSyncStatusSummary() {
+        if (!aiConfig.apiKey) {
+          return 'Status: Tier A Local Core active (paste a Gemini API key to unlock Tier B Pro reasoning)';
+        }
+        let syncModeNote = ' · Local browser only';
+        if (aiConfig.vaultSync) {
+          if (syncConfig.token) {
+            syncModeNote = ' · AES-256-GCM synced in pa-data.json via SYNC_TOKEN (zero PIN)';
+          } else if (vaultMeta.enabled && vaultMeta.encryptDrive) {
+            syncModeNote = ' · AES-256-GCM synced via Work Vault PIN';
+          } else {
+            syncModeNote = ' · Ready to auto-encrypt in pa-data.json once Drive SYNC_TOKEN is connected';
+          }
+        }
+        return 'Active Brain: Hybrid Local + ' + getActiveGeminiModel() + syncModeNote;
+      }
+
+      async function refreshStateAiSyncEnvelope() {
+        if (!state.settings) state.settings = {};
+        if (!aiConfig.vaultSync || !aiConfig.apiKey) {
+          delete state.settings.aiSyncEnvelope;
+          return;
+        }
+        if (syncConfig.token && window.crypto && window.crypto.subtle) {
+          try {
+            const stamp = aiConfig.updatedAt || new Date().toISOString();
+            const secretPayload = {
+              apiKey: aiConfig.apiKey,
+              model: aiConfig.model,
+              customModel: aiConfig.customModel,
+              autoFallback: aiConfig.autoFallback,
+              callsign: aiConfig.callsign,
+              voiceReply: aiConfig.voiceReply,
+              sfx: aiConfig.sfx,
+              updatedAt: stamp
+            };
+            const env = await VaultCrypto.encryptObject(secretPayload, syncConfig.token);
+            state.settings.aiSyncEnvelope = Object.assign({ keySource: 'sync_token', updatedAt: stamp }, env);
+          } catch (e) { /* ignore if crypto unavailable */ }
+        }
+      }
+
       function refreshAiModalInputs() {
         el.aiKeyInput.value = aiConfig.apiKey || '';
         const hasPreset = Array.from(el.aiModelSelect.options).some(function (o) { return o.value === aiConfig.model; });
@@ -5982,11 +6026,7 @@
         el.aiCallsignInput.value = aiConfig.callsign || '';
         el.aiVoiceReplyCheck.checked = aiConfig.voiceReply !== false;
         el.aiSfxCheck.checked = aiConfig.sfx !== false;
-        if (aiConfig.apiKey) {
-          setAiStatusBox('ok', 'Active Brain: Hybrid Local + ' + getActiveGeminiModel());
-        } else {
-          setAiStatusBox('', 'Status: Tier A Local Core active (paste a Gemini API key to unlock Tier B Pro reasoning)');
-        }
+        setAiStatusBox(aiConfig.apiKey ? 'ok' : '', getAiSyncStatusSummary());
       }
 
       function readAndSaveAiModalInputs() {
@@ -5998,8 +6038,13 @@
         aiConfig.callsign = el.aiCallsignInput.value.trim();
         aiConfig.voiceReply = el.aiVoiceReplyCheck.checked;
         aiConfig.sfx = el.aiSfxCheck.checked;
+        aiConfig.updatedAt = new Date().toISOString();
         saveAiConfig();
-        if (vaultMeta.enabled && !isWorkLocked) saveState(false);
+        refreshStateAiSyncEnvelope().then(function () {
+          if (!(vaultMeta.enabled && isWorkLocked)) {
+            saveState(Boolean(syncConfig.autoSync && syncConfig.url && syncConfig.token));
+          }
+        });
         refreshAiCoreBadge();
         updateClock();
       }
@@ -8821,12 +8866,22 @@
         const locNorm = normalizeState(localState);
         const basNorm = baseState ? normalizeState(baseState) : null;
 
+        const remAiEnv = remNorm.settings && remNorm.settings.aiSyncEnvelope;
+        const locAiEnv = locNorm.settings && locNorm.settings.aiSyncEnvelope;
+        let mergedAiEnv = locAiEnv || remAiEnv || undefined;
+        if (remAiEnv && locAiEnv) {
+          mergedAiEnv = String(remAiEnv.updatedAt || '') > String(locAiEnv.updatedAt || '') ? remAiEnv : locAiEnv;
+        }
+        const mergedSettings = Object.assign({}, remNorm.settings, locNorm.settings, {
+          pomodoro: Object.assign({}, remNorm.settings.pomodoro, locNorm.settings.pomodoro)
+        });
+        if (mergedAiEnv) mergedSettings.aiSyncEnvelope = mergedAiEnv;
+        else delete mergedSettings.aiSyncEnvelope;
+
         return Object.assign({}, remNorm, locNorm, {
           schemaVersion: 2,
           updatedAt: new Date().toISOString(),
-          settings: Object.assign({}, remNorm.settings, locNorm.settings, {
-            pomodoro: Object.assign({}, remNorm.settings.pomodoro, locNorm.settings.pomodoro)
-          }),
+          settings: mergedSettings,
           modes: Object.assign({}, remNorm.modes, locNorm.modes, {
             work: mergeModeWorkspaces(basNorm && basNorm.modes.work, remNorm.modes.work, locNorm.modes.work, deletedSet),
             home: mergeModeWorkspaces(basNorm && basNorm.modes.home, remNorm.modes.home, locNorm.modes.home, deletedSet)
@@ -8908,6 +8963,8 @@
         if (vaultMeta.enabled && isWorkLocked) {
           throw new Error('Unlock Work Mode before pushing to Google Drive.');
         }
+        await refreshStateAiSyncEnvelope();
+
         if (vaultMeta.enabled && vaultMeta.encryptDrive && vaultSessionPassphrase) {
           const stateToEncrypt = cloneDeep(state);
           if (aiConfig.vaultSync && aiConfig.apiKey) {
@@ -8915,7 +8972,11 @@
               apiKey: aiConfig.apiKey,
               model: aiConfig.model,
               customModel: aiConfig.customModel,
-              callsign: aiConfig.callsign
+              autoFallback: aiConfig.autoFallback,
+              callsign: aiConfig.callsign,
+              voiceReply: aiConfig.voiceReply,
+              sfx: aiConfig.sfx,
+              updatedAt: aiConfig.updatedAt
             };
           }
           const cipher = await VaultCrypto.encryptObject(stateToEncrypt, vaultSessionPassphrase);
@@ -8928,6 +8989,39 @@
           };
         }
         return state;
+      }
+
+      async function tryUnlockAiSyncEnvelope(targetState, silent) {
+        const env = targetState && targetState.settings && targetState.settings.aiSyncEnvelope;
+        if (!env || !env.paEncrypted || !syncConfig.token) return false;
+        const remoteStamp = String(env.updatedAt || '');
+        const localStamp = String(aiConfig.updatedAt || '');
+        if (aiConfig.apiKey && localStamp && remoteStamp && localStamp >= remoteStamp) {
+          return false;
+        }
+        try {
+          const hadKeyBefore = Boolean(aiConfig.apiKey);
+          const secret = await VaultCrypto.decryptObject(env, syncConfig.token);
+          if (!secret || !secret.apiKey) return false;
+          aiConfig.apiKey = String(secret.apiKey).trim();
+          if (secret.model) aiConfig.model = secret.model;
+          if (secret.customModel !== undefined) aiConfig.customModel = String(secret.customModel || '').trim();
+          if (typeof secret.autoFallback === 'boolean') aiConfig.autoFallback = secret.autoFallback;
+          if (secret.callsign !== undefined) aiConfig.callsign = String(secret.callsign || '').trim();
+          if (typeof secret.voiceReply === 'boolean') aiConfig.voiceReply = secret.voiceReply;
+          if (typeof secret.sfx === 'boolean') aiConfig.sfx = secret.sfx;
+          aiConfig.updatedAt = secret.updatedAt || remoteStamp || new Date().toISOString();
+          saveAiConfig();
+          refreshAiCoreBadge();
+          updateClock();
+          renderWelcomeCardIfEmpty();
+          if (!hadKeyBefore && !silent) {
+            showToast('J.A.R.V.I.S. Gemini key unlocked automatically via Drive SYNC_TOKEN.');
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
 
       async function decodeIncomingObject(incoming) {
@@ -8992,13 +9086,18 @@
 
       function finishLoadingState(rawObj, sourceLabel, options, wasEncrypted) {
         const opts = options || {};
-        if (wasEncrypted && rawObj && rawObj.aiVaultSecret && rawObj.aiVaultSecret.apiKey && !aiConfig.apiKey) {
-          aiConfig.apiKey = String(rawObj.aiVaultSecret.apiKey).trim();
-          if (rawObj.aiVaultSecret.model) aiConfig.model = rawObj.aiVaultSecret.model;
-          if (rawObj.aiVaultSecret.customModel) aiConfig.customModel = rawObj.aiVaultSecret.customModel;
-          if (rawObj.aiVaultSecret.callsign !== undefined) aiConfig.callsign = rawObj.aiVaultSecret.callsign;
-          saveAiConfig();
-          refreshAiCoreBadge();
+        if (wasEncrypted && rawObj && rawObj.aiVaultSecret && rawObj.aiVaultSecret.apiKey) {
+          const remStamp = String(rawObj.aiVaultSecret.updatedAt || '');
+          const locStamp = String(aiConfig.updatedAt || '');
+          if (!aiConfig.apiKey || (remStamp && (!locStamp || remStamp > locStamp))) {
+            aiConfig.apiKey = String(rawObj.aiVaultSecret.apiKey).trim();
+            if (rawObj.aiVaultSecret.model) aiConfig.model = rawObj.aiVaultSecret.model;
+            if (rawObj.aiVaultSecret.customModel !== undefined) aiConfig.customModel = rawObj.aiVaultSecret.customModel;
+            if (rawObj.aiVaultSecret.callsign !== undefined) aiConfig.callsign = rawObj.aiVaultSecret.callsign;
+            if (rawObj.aiVaultSecret.updatedAt) aiConfig.updatedAt = rawObj.aiVaultSecret.updatedAt;
+            saveAiConfig();
+            refreshAiCoreBadge();
+          }
         }
         if (rawObj && rawObj.aiVaultSecret) delete rawObj.aiVaultSecret;
         const prevSerialized = JSON.stringify(state.modes);
@@ -9016,6 +9115,9 @@
         lastSyncedSnapshot = cloneDeep(state);
         localDirtySinceSync = false;
         deletedItemIds.clear();
+
+        // Auto-unlock SYNC_TOKEN-encrypted Gemini key with zero PIN prompts
+        tryUnlockAiSyncEnvelope(state, Boolean(opts.silent));
 
         const changed = JSON.stringify(state.modes) !== prevSerialized;
         if (!opts.silent) {
@@ -9883,6 +9985,11 @@
         el.saveSyncConfigBtn.addEventListener('click', function () {
           readAndSaveSyncModalInputs();
           refreshSyncUi();
+          tryUnlockAiSyncEnvelope(state, false).then(function (unlocked) {
+            if (!unlocked && aiConfig.vaultSync && aiConfig.apiKey && syncConfig.token && !(vaultMeta.enabled && isWorkLocked)) {
+              refreshStateAiSyncEnvelope().then(function () { saveState(false); });
+            }
+          });
           showToast('Sync configuration saved.');
         });
         el.testSyncBtn.addEventListener('click', function () {
@@ -9927,9 +10034,7 @@
           readAndSaveAiModalInputs();
           setAiStatusBox(
             aiConfig.apiKey ? 'ok' : '',
-            aiConfig.apiKey
-              ? ('Saved! Active Brain: Hybrid Local + ' + getActiveGeminiModel())
-              : 'Saved Tier A Local settings (no Gemini API key set).'
+            aiConfig.apiKey ? ('Saved! ' + getAiSyncStatusSummary()) : 'Saved Tier A Local settings (no Gemini API key set).'
           );
           renderWelcomeCardIfEmpty();
           showToast('J.A.R.V.I.S. AI Core settings saved.');
@@ -9939,12 +10044,18 @@
         el.clearAiKeyBtn.addEventListener('click', function () {
           el.aiKeyInput.value = '';
           aiConfig.apiKey = '';
+          aiConfig.updatedAt = new Date().toISOString();
           aiChatHistory = [];
+          if (state.settings && state.settings.aiSyncEnvelope) {
+            delete state.settings.aiSyncEnvelope;
+          }
           saveAiConfig();
-          if (vaultMeta.enabled && !isWorkLocked) saveState(false);
+          if (!(vaultMeta.enabled && isWorkLocked)) {
+            saveState(Boolean(syncConfig.autoSync && syncConfig.url && syncConfig.token));
+          }
           refreshAiCoreBadge();
           setAiStatusBox('', 'API key cleared. Tier A Local Core active.');
-          showToast('Gemini API key cleared from this browser.');
+          showToast('Gemini API key cleared.');
         });
         el.testAiVoiceBtn.addEventListener('click', function () {
           readAndSaveAiModalInputs();
@@ -10022,6 +10133,7 @@
         restartAutoPullTimer();
         updateClock();
         setInterval(updateClock, 15000);
+        tryUnlockAiSyncEnvelope(state, true);
 
         if (syncConfig.url && syncConfig.token && !(vaultMeta.enabled && isWorkLocked)) {
           if (syncConfig.autoSync) {
