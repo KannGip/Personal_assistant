@@ -4758,6 +4758,7 @@
           { cmd: '/sweep', fill: '/sweep ', immediate: false, desc: 'Extract & defang all IOCs from log text, active note, or scratchpad' },
           { cmd: '/ai', fill: '/ai', immediate: true, desc: 'Configure Gemini Pro AI Core, model selector & voice settings' },
           { cmd: '/ask', fill: '/ask ', immediate: false, desc: 'Send a direct prompt to Gemini Pro AI Core with tool access' },
+          { cmd: '/web', fill: '/web ', immediate: false, desc: 'Live Google Search lookup via Gemini Pro (with source citations)' },
           { cmd: '/voice', fill: '/voice', immediate: true, desc: 'Start/stop voice speech input (Alt+S)' },
           { cmd: '/mute', fill: '/mute', immediate: true, desc: 'Toggle J.A.R.V.I.S. voice & HUD audio mute (Alt+U)' },
           { cmd: '/check', fill: '/check ', immediate: false, desc: 'Check IP(s), URL(s), domain(s), or hash(es) on VirusTotal' },
@@ -5053,9 +5054,11 @@
         } else if (role === 'error') {
           who.textContent = 'j.a.r.v.i.s. \u00b7 alert';
         } else {
-          who.textContent = opts.aiModel
-            ? ('j.a.r.v.i.s. \u00b7 ' + formatShortModelBadge(opts.aiModel).toLowerCase())
-            : 'j.a.r.v.i.s.';
+          if (opts.aiModel) {
+            who.textContent = 'j.a.r.v.i.s. \u00b7 ' + formatShortModelBadge(opts.aiModel).toLowerCase() + (opts.webGrounded ? ' \u00b7 web' : '');
+          } else {
+            who.textContent = opts.webGrounded ? 'j.a.r.v.i.s. \u00b7 web' : 'j.a.r.v.i.s.';
+          }
         }
         const stamp = document.createElement('span');
         stamp.textContent = formatTimeNow();
@@ -5115,7 +5118,7 @@
             a.href = item.url;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            a.textContent = 'Open ' + item.title;
+            a.textContent = item.label ? item.label : ('Open ' + item.title);
             if (item.tooltip) a.title = item.tooltip;
             actions.appendChild(a);
           });
@@ -6360,34 +6363,143 @@
         }
       }
 
-      function buildJarvisSystemPrompt() {
+      const JARVIS_WEB_SEARCH_TOOL_DECL = {
+        name: 'search_public_web',
+        description: 'Run a live Google Search on the public internet for current news, CVE advisories, threat intel, documentation, or real-time facts.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            query: { type: 'STRING', description: 'Concise search query for Google Search.' }
+          },
+          required: ['query']
+        }
+      };
+
+      function hasExplicitWebSearchPermission(str) {
+        const s = String(str || '');
+        if (/\b(?:no|not|never|don'?t|do\s+not|without|disable|stop)\s+(?:allow(?:ing)?\s+)?(?:live\s+)?(?:web|internet)\s+search\b/i.test(s)) {
+          return false;
+        }
+        if (/\b(?:web|internet)\s+search(?:\s+is)?\s+not\s+allowed\b/i.test(s)) {
+          return false;
+        }
+        return /\b(?:web\s+search(?:\s+is)?\s+allowed|allow(?:ed)?\s+web\s+search|live\s+(?:web\s+)?search(?:\s+is)?\s+allowed|internet\s+search(?:\s+is)?\s+allowed)\b/i.test(s);
+      }
+
+      function stripWebSearchPermissionPhrase(str) {
+        return String(str || '')
+          .replace(/\b(?:web\s+search(?:\s+is)?\s+allowed|allow(?:ed)?\s+web\s+search|live\s+(?:web\s+)?search(?:\s+is)?\s+allowed|internet\s+search(?:\s+is)?\s+allowed)\b/gi, ' ')
+          .replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/g, '')
+          .replace(/^(?:yes|yeah|yep|sure|ok|okay|please|go\s+ahead|proceed|do\s+it|you\s+can|jarvis)[\s,.:;!?-]*/i, '')
+          .trim();
+      }
+
+      function promptNeedsWorkspaceToolsWithWeb(queryText) {
+        const s = String(queryText || '').toLowerCase();
+        if (!s) return false;
+        if (/\b(?:and\s+(?:then\s+)?(?:add|create|make|save|append|set|start|launch|open|complete|mark|lock))\b/.test(s)) {
+          return true;
+        }
+        return /\b(?:add|create|make|save|append|complete|finish|mark|start|pause|reset)\b[\s\S]{0,40}\b(?:task|todo|note|notepad|scratchpad|pad|timer|break|routine)\b/.test(s);
+      }
+
+      function sanitizeContentsForWebGrounding(contents) {
+        const clean = [];
+        (contents || []).forEach(function (turn) {
+          if (!turn || !Array.isArray(turn.parts)) return;
+          const texts = [];
+          turn.parts.forEach(function (p) {
+            if (!p.thought && typeof p.text === 'string' && p.text.trim()) {
+              texts.push(p.text.trim());
+            }
+          });
+          if (texts.length > 0 && (turn.role === 'user' || turn.role === 'model')) {
+            clean.push({ role: turn.role, parts: [{ text: texts.join('\n\n') }] });
+          }
+        });
+        return clean;
+      }
+
+      function extractGroundingSources(cand) {
+        const meta = cand && cand.groundingMetadata;
+        if (!meta) return { sources: [], queries: [] };
+        const queries = Array.isArray(meta.webSearchQueries) ? meta.webSearchQueries.filter(Boolean) : [];
+        const chunks = Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
+        const seen = new Set();
+        const sources = [];
+        chunks.forEach(function (ch) {
+          const web = ch && ch.web;
+          const uri = web && typeof web.uri === 'string' ? web.uri.trim() : '';
+          if (!uri || !isSafeHttpUrl(uri) || seen.has(uri) || sources.length >= 6) return;
+          seen.add(uri);
+          let title = web && typeof web.title === 'string' ? web.title.trim() : '';
+          if (!title) {
+            try { title = new URL(uri).hostname.replace(/^www\./, ''); } catch (e) { title = 'Web Source'; }
+          }
+          const shortTitle = shortenVtChipLabel(title, 36);
+          sources.push({
+            label: 'Source: ' + shortTitle,
+            title: shortTitle,
+            url: uri,
+            tooltip: title + ' \u2014 ' + uri
+          });
+        });
+        return { sources: sources, queries: queries };
+      }
+
+      function buildJarvisSystemPrompt(webSearchEnabled) {
         const call = aiConfig.callsign ? aiConfig.callsign : 'the operator';
         const d = new Date();
         const utcStr = d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-        return [
+        const lines = [
           'You are J.A.R.V.I.S., a sleek, composed, sharp-witted, high-precision tactical AI assistant built into the operator\'s Stark Tactical HUD.',
           'Address the user naturally as "' + call + '" occasionally (never overdo it).',
           'Current mode: ' + currentMode.toUpperCase() + ' Protocol | Current time: ' + d.toLocaleString() + ' (' + utcStr + ').',
           'The operator works in cybersecurity / SOC analysis as well as daily engineering and personal productivity.',
-          'Keep responses crisp, high-signal, and scannable. Use concise bullet points or inline code when presenting technical or SOC details.',
-          'Whenever the user asks to check IPs/URLs/domains/hashes, sweep notes/scratchpad for IOCs, manage tasks or notes, run routines, control timers, or get a status report, call the provided workspace tools directly instead of merely describing how to do it.',
-          'Never invent fake workspace tasks or notes — call get_tactical_briefing or manage_notes/manage_tasks to inspect real workspace state first.'
-        ].join('\n');
+          'Keep responses crisp, high-signal, and scannable. Use concise bullet points or inline code when presenting technical or SOC details.'
+        ];
+        if (webSearchEnabled) {
+          lines.push(
+            'Live Google Search Grounding is AUTHORIZED and ACTIVE for this turn.',
+            'Use live Google Search to verify current facts, CVEs, advisories, news, or public documentation. If the operator\'s latest message is simply "web search allowed" (or an affirmation authorizing search), immediately search the web to answer their preceding question in conversation history.'
+          );
+        } else {
+          lines.push(
+            'Whenever the user asks to check IPs/URLs/domains/hashes, sweep notes/scratchpad for IOCs, manage tasks or notes, run routines, control timers, or get a status report, call the provided workspace tools directly instead of merely describing how to do it.',
+            'Never invent fake workspace tasks or notes — call get_tactical_briefing or manage_notes/manage_tasks to inspect real workspace state first.',
+            'Live internet / Google Search is gated by default to protect SOC privacy and search quota. Whenever answering accurately requires live internet data, current events, or recent CVEs you cannot verify offline, let the operator know briefly that they can reply "web search allowed" (or use /web <query>) to authorize a live Google Search.'
+          );
+        }
+        return lines.join('\n');
       }
 
-      async function callGeminiGenerateContent(modelId, contents, enableTools) {
+      async function callGeminiGenerateContent(modelId, contents, toolConfigOrBool) {
+        let mode = 'none';
+        if (toolConfigOrBool === true || (toolConfigOrBool && toolConfigOrBool.mode === 'workspace')) {
+          mode = 'workspace';
+        } else if (toolConfigOrBool && toolConfigOrBool.mode === 'google_search') {
+          mode = 'google_search';
+        } else if (toolConfigOrBool && toolConfigOrBool.mode === 'workspace_with_web') {
+          mode = 'workspace_with_web';
+        }
+        const webPromptActive = (mode === 'google_search' || mode === 'workspace_with_web');
+
         async function invokeSingleModel(targetModel) {
           const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(targetModel) + ':generateContent';
           const body = {
-            systemInstruction: { parts: [{ text: buildJarvisSystemPrompt() }] },
+            systemInstruction: { parts: [{ text: buildJarvisSystemPrompt(webPromptActive) }] },
             contents: contents,
             generationConfig: {
-              temperature: 0.35,
-              maxOutputTokens: 1400
+              temperature: mode === 'google_search' ? 0.25 : 0.35,
+              maxOutputTokens: 1500
             }
           };
-          if (enableTools) {
+          if (mode === 'workspace') {
             body.tools = [{ functionDeclarations: JARVIS_TOOL_DECLARATIONS }];
+          } else if (mode === 'workspace_with_web') {
+            body.tools = [{ functionDeclarations: JARVIS_TOOL_DECLARATIONS.concat([JARVIS_WEB_SEARCH_TOOL_DECL]) }];
+          } else if (mode === 'google_search') {
+            body.tools = [{ googleSearch: {} }];
           }
           const resp = await fetch(url, {
             method: 'POST',
@@ -6435,19 +6547,26 @@
           if (p.functionCall) fnCalls.push(p.functionCall);
           else if (!p.thought && typeof p.text === 'string' && p.text.trim()) textParts.push(p.text.trim());
         });
+        const grounding = extractGroundingSources(cand);
         return {
           rawContent: content,
           text: textParts.join('\n\n'),
           functionCalls: fnCalls,
+          groundingSources: grounding.sources,
+          webSearchQueries: grounding.queries,
           usedModel: usedModel
         };
       }
 
-      async function askJarvisGemini(userPrompt) {
+      async function askJarvisGemini(userPrompt, options) {
+        const opts = options || {};
+        const allowWebSearch = Boolean(opts.allowWebSearch);
+
         if (!aiConfig.apiKey) {
           addConsoleMessage(
             'assistant',
-            'Gemini Pro AI Core is not connected yet. Add your Google AI Studio API key to enable full conversational reasoning and multi-tool SOC workflows.',
+            'Gemini Pro AI Core is not connected yet. Add your Google AI Studio API key to enable full conversational reasoning' +
+            (allowWebSearch ? ' and live Google Search grounding.' : ' and multi-tool SOC workflows.'),
             {
               buttons: [{ label: 'Connect Gemini Pro Core', onClick: openAiModal }]
             }
@@ -6459,54 +6578,128 @@
           return;
         }
 
+        const residualQuery = allowWebSearch ? stripWebSearchPermissionPhrase(userPrompt) : String(userPrompt || '').trim();
+        const priorTextHistory = sanitizeContentsForWebGrounding(aiChatHistory.slice(-10));
+
+        // If user said "web search allowed" with no inline question and zero prior conversation context, check recent command or prompt gently
+        if (allowWebSearch && !residualQuery && priorTextHistory.length === 0) {
+          const prevCmd = (cmdHistory.length > 1 && !cmdHistory[1].startsWith('/') && !hasExplicitWebSearchPermission(cmdHistory[1]))
+            ? cmdHistory[1]
+            : '';
+          if (!prevCmd) {
+            addConsoleMessage(
+              'assistant',
+              'Live web search authorization noted — ask your question with "/web <query>" or include "web search allowed" with your question.'
+            );
+            return;
+          }
+          priorTextHistory.push({ role: 'user', parts: [{ text: prevCmd }] });
+        }
+
         aiBusy = true;
         const requestedModel = getActiveGeminiModel();
         setHudCoreState('thinking');
-
-        const workingContents = aiChatHistory.slice(-10).concat([
-          { role: 'user', parts: [{ text: userPrompt }] }
-        ]);
 
         try {
           let activeModel = requestedModel;
           let finalText = '';
           let toolActionsCount = 0;
+          let collectedSources = [];
+          let usedWebGrounding = false;
 
-          for (let step = 0; step < 4; step++) {
-            const turnRes = await callGeminiGenerateContent(activeModel, workingContents, true);
-            activeModel = turnRes.usedModel;
-
-            if (!turnRes.functionCalls || turnRes.functionCalls.length === 0) {
-              finalText = turnRes.text;
-              workingContents.push(turnRes.rawContent);
-              break;
-            }
-
-            // Preserve model content verbatim (including any Gemini 3/4 thoughtSignature) before supplying functionResponse
-            workingContents.push(turnRes.rawContent);
-            const responseParts = turnRes.functionCalls.map(function (fc) {
-              toolActionsCount++;
-              const resultObj = executeJarvisToolCall(fc.name, fc.args || {});
-              return {
-                functionResponse: {
-                  name: fc.name,
-                  response: { result: resultObj }
-                }
-              };
+          function mergeSources(newList) {
+            const seen = new Set(collectedSources.map(function (s) { return s.url; }));
+            (newList || []).forEach(function (s) {
+              if (s && s.url && !seen.has(s.url) && collectedSources.length < 6) {
+                seen.add(s.url);
+                collectedSources.push(s);
+              }
             });
-            workingContents.push({ role: 'user', parts: responseParts });
           }
 
-          aiChatHistory = workingContents.slice(-12);
+          // Fast 1-round-trip Google Search Grounding path for /web <query> and answering "web search allowed"
+          if (allowWebSearch && !promptNeedsWorkspaceToolsWithWeb(residualQuery)) {
+            const groundedContents = priorTextHistory.concat([
+              { role: 'user', parts: [{ text: userPrompt }] }
+            ]);
+            const webRes = await callGeminiGenerateContent(activeModel, groundedContents, { mode: 'google_search' });
+            activeModel = webRes.usedModel;
+            finalText = webRes.text;
+            usedWebGrounding = true;
+            mergeSources(webRes.groundingSources);
+            aiChatHistory = groundedContents.concat([
+              { role: 'model', parts: [{ text: finalText || 'Web search complete.' }] }
+            ]).slice(-12);
+          } else {
+            // Multi-tool workspace agent loop (augmented with search_public_web when web search is authorized)
+            const workingContents = aiChatHistory.slice(-10).concat([
+              { role: 'user', parts: [{ text: userPrompt }] }
+            ]);
+            const loopMode = allowWebSearch ? 'workspace_with_web' : 'workspace';
+
+            for (let step = 0; step < 4; step++) {
+              const turnRes = await callGeminiGenerateContent(activeModel, workingContents, { mode: loopMode });
+              activeModel = turnRes.usedModel;
+
+              if (!turnRes.functionCalls || turnRes.functionCalls.length === 0) {
+                finalText = turnRes.text;
+                workingContents.push(turnRes.rawContent);
+                break;
+              }
+
+              // Preserve model content verbatim (including any Gemini 3/4 thoughtSignature) before supplying functionResponse
+              workingContents.push(turnRes.rawContent);
+              const responseParts = [];
+              for (let idx = 0; idx < turnRes.functionCalls.length; idx++) {
+                const fc = turnRes.functionCalls[idx];
+                toolActionsCount++;
+                let resultObj;
+                if (fc.name === 'search_public_web' && allowWebSearch) {
+                  const q = String((fc.args && fc.args.query) || residualQuery || userPrompt).trim();
+                  const subRes = await callGeminiGenerateContent(
+                    activeModel,
+                    [{ role: 'user', parts: [{ text: q }] }],
+                    { mode: 'google_search' }
+                  );
+                  usedWebGrounding = true;
+                  mergeSources(subRes.groundingSources);
+                  resultObj = {
+                    ok: true,
+                    query: q,
+                    answer: subRes.text,
+                    sources: subRes.groundingSources.map(function (s) { return { title: s.title, url: s.url }; })
+                  };
+                } else {
+                  resultObj = executeJarvisToolCall(fc.name, fc.args || {});
+                }
+                responseParts.push({
+                  functionResponse: {
+                    name: fc.name,
+                    response: { result: resultObj }
+                  }
+                });
+              }
+              workingContents.push({ role: 'user', parts: responseParts });
+            }
+
+            aiChatHistory = workingContents.slice(-12);
+          }
 
           if (finalText) {
+            const promptOfferWeb = !allowWebSearch && /\bweb search allowed\b|\/web\b/i.test(finalText);
             addConsoleMessage('assistant', finalText, {
               markdown: true,
-              aiModel: activeModel
+              aiModel: activeModel,
+              webGrounded: usedWebGrounding,
+              links: collectedSources.length > 0 ? collectedSources : undefined,
+              buttons: promptOfferWeb
+                ? [{ label: 'Allow Web Search', onClick: function () { executeCommand('web search allowed'); } }]
+                : undefined
             });
           } else if (toolActionsCount === 0) {
             addConsoleMessage('assistant', 'Standing by' + (aiConfig.callsign ? (', ' + aiConfig.callsign) : '') + '.', {
-              aiModel: activeModel
+              aiModel: activeModel,
+              webGrounded: usedWebGrounding
             });
           }
         } catch (err) {
@@ -6560,16 +6753,36 @@
         const raw = strippedInput.startsWith('/') ? strippedInput.slice(1).trim() : strippedInput;
         const lower = raw.toLowerCase();
 
-        // 00. Explicit J.A.R.V.I.S. AI Core, Briefing, IOC Sweep, Mute & HUD Theme commands
+        // 00. Explicit J.A.R.V.I.S. AI Core, Web Search (/web & "web search allowed"), Briefing, IOC Sweep, Mute & HUD Theme
         if (lower === 'ai' || lower === 'jarvis' || lower === 'model' || lower === 'models') {
           openAiModal();
           addConsoleMessage('assistant', 'Opened J.A.R.V.I.S. AI Core & Voice Systems.');
           return;
         }
+        if (strippedInput.startsWith('/') && (lower === 'web' || lower.startsWith('web '))) {
+          const webQuery = lower === 'web' ? '' : raw.slice(3).trim();
+          if (!webQuery) {
+            const hasContext = sanitizeContentsForWebGrounding(aiChatHistory).length > 0;
+            addConsoleMessage(
+              'assistant',
+              'Usage: /web <query> — or include "web search allowed" when talking to or answering J.A.R.V.I.S.',
+              hasContext
+                ? { buttons: [{ label: 'Search Web for Previous Question', onClick: function () { executeCommand('web search allowed'); } }] }
+                : undefined
+            );
+            return;
+          }
+          askJarvisGemini(webQuery, { allowWebSearch: true });
+          return;
+        }
+        if (!strippedInput.startsWith('/') && !strippedInput.startsWith('=') && hasExplicitWebSearchPermission(strippedInput)) {
+          askJarvisGemini(strippedInput, { allowWebSearch: true });
+          return;
+        }
         if (lower.startsWith('ask ') || lower.startsWith('ai ')) {
           const promptText = raw.slice(raw.indexOf(' ') + 1).trim();
           if (promptText) {
-            askJarvisGemini(promptText);
+            askJarvisGemini(promptText, { allowWebSearch: hasExplicitWebSearchPermission(promptText) });
             return;
           }
         }
@@ -7011,6 +7224,7 @@
             '  /sweep [log text]                 Extract & defang all IPs, URLs, hashes & CVEs',
             '  /check <ip, url, domain, hash>    Multi-entry & mixed VirusTotal lookup',
             '  /ai | /ask <question>             Configure Gemini Pro or ask multi-tool prompts',
+            '  /web <query>                      Live Google Search lookup (or say "web search allowed")',
             '  /mute | /unmute                   Toggle voice & HUD audio mute (Alt+U)',
             '',
             'VIEWS, THEMES & PROTOCOLS',
